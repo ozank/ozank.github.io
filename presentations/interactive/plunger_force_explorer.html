@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plunger Force Explorer</title>
+<link href="https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2937; --muted:#6b7280; --grid:#e5e7eb; --panel:#f8fafc;
+    --w:#2563eb; --wc:#ea580c; --mech:#16a34a; --flux:#7c3aed; --cu:#b45309; --ok:#047857; --warn:#b91c1c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:940px;margin:0 auto;padding:6px 14px 10px}
+  header h1{font-family:'Yanone Kaffeesatz',sans-serif;font-weight:400;font-size:30px;margin:2px 0 0}
+  header p{margin:0 0 4px;color:var(--muted)}
+  svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+  svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .figs{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"geo right";gap:4px 16px;align-items:start}
+  #geo{grid-area:geo} #right{grid-area:right}
+  .panel-t{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:2px 0 0}
+  .controls{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-top:6px}
+  .slider{display:flex;align-items:center;gap:8px;flex:1 1 260px;min-width:0}
+  .slider label{white-space:nowrap;font-weight:600;min-width:118px}
+  .slider input{flex:1;min-width:0;accent-color:#374151}
+  .buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .buttons .lbl{font-size:12px;color:var(--muted);margin-right:-2px}
+  button{font:inherit;font-size:13px;padding:4px 11px;border:1px solid #d1d5db;border-radius:6px;
+    background:#fff;color:var(--fg);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:hover{background:#f3f4f6}
+  button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  input[type=range]{height:28px;touch-action:pan-y}
+  .readout{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;font-size:13px;margin-top:6px;
+    background:var(--panel);padding:7px 11px;border-radius:8px;border:1px solid var(--grid)}
+  .readout .k{color:var(--muted)}
+  .readout .full{grid-column:1/-1}
+  .warn{color:var(--warn)}
+  .bal{display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}
+  .chip{border-radius:4px;padding:0 5px;font-weight:600}
+  .quiz{margin-top:10px;background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:7px 11px}
+  .quiz h3{margin:0 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .quiz .q{font-weight:600}
+  .quiz .a{margin-top:4px;color:var(--ok);display:none}
+  .quiz .row{display:flex;gap:6px;margin-top:6px}
+  #plunger{cursor:grab;touch-action:none}
+  #plunger.drag{cursor:grabbing}
+
+  /* embedded in a slide (iframe ~800 × 480) */
+  body.embed header, body.embed .quiz, body.embed .panel-t, body.embed .hide-embed{display:none}
+  body.embed .wrap{padding:0 6px 2px}
+  body.embed .figs{gap:0 10px}
+  body.embed .controls{gap:0 16px;margin-top:0}
+  body.embed .slider label{font-size:13px;min-width:100px}
+  body.embed .slider input{height:22px}
+  body.embed .buttons{gap:4px}
+  body.embed button{font-size:12px;padding:2px 8px}
+  body.embed .readout{margin-top:2px;padding:4px 9px;font-size:12.5px}
+
+  @media (max-width:700px){
+    .wrap{display:flex;flex-direction:column;padding:4px 8px 14px}
+    .figs{display:contents}
+    header{order:0} #geo{order:1} .controls{order:2} #right{order:3} .quiz{order:4}
+    header h1{font-size:26px}
+    .panel-t{margin-top:10px}
+    .controls{gap:6px;margin-top:4px}
+    .slider{flex:1 1 100%}
+    .slider label{min-width:112px;font-size:15px}
+    input[type=range]{height:36px}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:26px;height:26px}
+    .buttons{width:100%}
+    .buttons button{flex:1;min-height:42px;font-size:14px;padding:6px 4px}
+    .buttons .lbl{width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Plunger Force Explorer</h1>
+    <p>An N-turn coil drives flux across two air gaps into an iron plunger. Drag the plunger or use the sliders. Pole width d = 15 cm, depth l = 10 cm, iron μ → ∞. The current is limited so the flux density stays at or below 1.5 T.</p>
+  </header>
+
+  <div class="figs">
+    <div id="geo">
+      <div class="panel-t">Side view (gaps drawn larger than scale); dashed = plunger after moving in by Δx</div>
+      <svg id="svgG" viewBox="0 0 400 290" role="img" aria-label="C-core with coil and plunger"></svg>
+    </div>
+    <div id="right">
+      <div class="panel-t">λ–i plane: <span style="color:var(--w)">energy W</span>, <span style="color:var(--wc)">co-energy W′</span>, <span style="color:var(--mech)">mechanical work</span></div>
+      <svg id="svgP" viewBox="0 0 400 246" role="img" aria-label="Flux linkage versus current"></svg>
+      <div class="readout" id="out"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="slider"><label for="iX">x = <span id="vX"></span></label><input id="iX" type="range" min="-5" max="14" step="0.5"></div>
+    <div class="slider"><label for="iI">i = <span id="vI"></span> <span style="font-weight:400;color:var(--muted);font-size:12px">(max <span id="vImax"></span>)</span></label><input id="iI" type="range" min="0" max="20" step="0.1"></div>
+    <div class="slider"><label for="iN">N = <span id="vN"></span></label><input id="iN" type="range" min="100" max="2000" step="100"></div>
+    <div class="slider"><label for="iGp">g = <span id="vG"></span></label><input id="iGp" type="range" min="0.5" max="5" step="0.5"></div>
+    <div class="slider"><label for="iD">Δx = <span id="vD"></span></label><input id="iD" type="range" min="0" max="6" step="0.5"></div>
+    <div class="buttons">
+      <span class="lbl">During the move hold:</span>
+      <button id="hI">i constant</button><button id="hL">λ constant</button>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <h3>Check yourself <span id="qn"></span></h3>
+    <div class="q" id="qq"></div>
+    <div class="a" id="qa"></div>
+    <div class="row buttons"><button id="qshow">Show answer</button><button id="qnext">Next ▶</button></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  if (q.has('embed')) document.body.classList.add('embed');
+  const C = {w:'#2563eb', wc:'#ea580c', mech:'#16a34a', flux:'#7c3aed', cu:'#b45309', iron:'#94a3b8',
+             grid:'#e5e7eb', mut:'#6b7280', fg:'#1f2937', warn:'#b91c1c'};
+  const MU0 = 4e-7 * Math.PI, D = 0.15, LD = 0.10, BMAX = 1.5;   // current limited so B_gap ≤ BMAX
+
+  const iX = $('iX'), iI = $('iI'), iN = $('iN'), iG = $('iGp'), iD = $('iD');
+  const num = (k, def) => (q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : def);
+  iX.value = num('x', 5); iI.value = num('i', 4); iN.value = num('N', 1000); iG.value = num('g', 2); iD.value = num('dx', 3);
+  let hold = q.get('hold') === 'lam' ? 'lam' : 'i';
+
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(svgNS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(parent, x, y, s, attrs = {}) {
+    const t = el('text', Object.assign({x, y, 'font-size': 11, fill: C.mut}, attrs), parent);
+    t.innerHTML = s; return t;
+  }
+  function fmt(x, d = 3) {
+    if (!isFinite(x)) return '—';
+    if (Math.abs(x) < 1e-9) return '0';
+    if (Math.abs(x) >= 1000) return Math.round(x).toLocaleString('en-US');
+    return (+x.toPrecision(d)).toString();
+  }
+  function nice(x) {
+    if (!(x > 0)) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(x)));
+    for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= x * 0.999) return m * p;
+    return 10 * p;
+  }
+
+  // ---------- model ----------
+  // overlap = d − x for 0 ≤ x < d; for x < 0 the plunger is fully under the poles, so the overlap stays d (fringing ignored)
+  const L = (x, N, g) => MU0 * N * N * LD * (D - Math.max(0, x)) / (2 * g);   // x, g in m
+  const dLdx = (x, N, g) => x < 0 ? 0 : -MU0 * N * N * LD / (2 * g);
+
+  // ---------- geometry drawing ----------
+  // scale: 4 px per cm along x. Left pole edge at X0 = 200, pole width d = 60 px (15 cm).
+  const svgG = $('svgG'), X0 = 200, PX = 4, YC = 150, HP = 13, PLEN = 150;   // PLEN: drawn plunger length      // plunger centre line and half thickness
+  const gStatic = el('g', {}, svgG), gDyn = el('g', {}, svgG);
+  // core (without the pole tips, which depend on g)
+  el('path', {d: 'M40,30H260V70H90V230H260V270H40Z', fill: C.iron}, gStatic);
+  txt(gStatic, 150, 45, 'Magnetic core, μ → ∞', {'text-anchor': 'middle', fill: '#fff', 'font-size': 10, 'font-weight': 600});
+  // coil on the left limb
+  for (let k = 0; k < 9; k++) {
+    const y = 92 + k * 13;
+    el('path', {d: `M30,${y + 5}L100,${y - 3}`, stroke: C.cu, 'stroke-width': 5.5, 'stroke-linecap': 'round'}, gStatic);
+  }
+  const coilLbl = txt(gStatic, 108, 100, '', {fill: C.cu, 'font-weight': 700, 'font-size': 12});
+  const iLbl = txt(gStatic, 6, 84, '', {fill: C.fg, 'font-weight': 600, 'font-size': 12});
+  const poles = el('path', {fill: C.iron}, gDyn);
+  const gFluxG = el('g', {}, gDyn);
+  const ghost = el('rect', {height: 2 * HP, fill: 'none', stroke: C.mech, 'stroke-width': 1.6, 'stroke-dasharray': '5 4', rx: 2}, gDyn);
+  const plunger = el('g', {id: 'plunger'}, gDyn);
+  const plRect = el('rect', {height: 2 * HP, fill: '#64748b', rx: 2}, plunger);
+  const plTxt = txt(plunger, 0, YC + 4, 'plunger ⇆', {fill: '#fff', 'font-size': 10.5, 'font-weight': 600, 'text-anchor': 'middle'});
+  const dimX = el('g', {}, gDyn);
+  const gForce = el('g', {}, gDyn);
+  const gapLbl = txt(gDyn, 268, 0, '', {'font-size': 10.5});
+  const bLbl = txt(gDyn, 268, 0, '', {'font-size': 10.5});
+  txt(svgG, 200, 286, '|← d = 15 cm →|', {'text-anchor': 'start', 'font-size': 10});
+
+  function drawGeo(S) {
+    const gpx = 3 + 2.2 * S.gmm;                               // drawn gap, exaggerated
+    const ytop = YC - HP - gpx, ybot = YC + HP + gpx;
+    poles.setAttribute('d', `M200,70H260V${ytop}H200Z M200,${ybot}H260V230H200Z`);
+    const xl = X0 + S.xcm * PX, xg = X0 + S.x2cm * PX;
+    plRect.setAttribute('x', xl); plRect.setAttribute('y', YC - HP); plRect.setAttribute('width', PLEN);   // rigid bar: moves, never stretches
+    plTxt.setAttribute('x', (Math.max(xl, 262) + Math.min(xl + PLEN, 398)) / 2);
+    ghost.setAttribute('x', xg); ghost.setAttribute('y', YC - HP); ghost.setAttribute('width', PLEN);
+    ghost.style.display = S.x2cm < S.xcm ? '' : 'none';
+    // flux lines across the two gaps (spacing ∝ 1/B)
+    gFluxG.innerHTML = '';
+    const xo = Math.max(xl, X0), ov = 260 - xo;
+    if (S.i > 0 && ov > 1) {
+      const step = Math.max(3, 14 / Math.min(2.5, S.B / 0.8));
+      for (let x = xo + step / 2; x < 260; x += step) {
+        [[ytop, YC - HP], [YC + HP, ybot]].forEach(([a, b]) =>
+          el('line', {x1: x, x2: x, y1: a, y2: b, stroke: C.flux, 'stroke-width': 1.4}, gFluxG));
+      }
+      // dashed flux path through the core
+      el('path', {d: `M65,${YC}V50H${(xo + 260) / 2}V${YC} M${(xo + 260) / 2},${YC}V250H65V${YC}`, fill: 'none', stroke: C.flux,
+        'stroke-width': 1.3, 'stroke-dasharray': '4 4', 'stroke-opacity': 0.7}, gFluxG);
+      el('path', {d: `M61,${YC - 50}L65,${YC - 58}L69,${YC - 50}Z`, fill: C.flux}, gFluxG);
+    }
+    gapLbl.setAttribute('y', ytop - 3); gapLbl.textContent = `g = ${S.gmm} mm`;
+    bLbl.setAttribute('y', ybot + 12);
+    bLbl.innerHTML = `B<tspan font-size="8" dy="2">gap</tspan><tspan dy="-2"> = ${fmt(S.B)} T</tspan>`;
+    bLbl.setAttribute('fill', S.B >= BMAX - 0.01 ? C.warn : C.mut);
+    // x dimension
+    dimX.innerHTML = '';
+    if (S.xcm > 0.2) {
+      el('path', {d: `M${X0},${YC}H${xl}`, stroke: C.fg, 'stroke-width': 1}, dimX);
+      el('path', {d: `M${X0 + 4},${YC - 3}L${X0},${YC}L${X0 + 4},${YC + 3} M${xl - 4},${YC - 3}L${xl},${YC}L${xl - 4},${YC + 3}`, stroke: C.fg, fill: 'none'}, dimX);
+    } else if (S.xcm < -0.2) {                 // tip past the pole edge: dimension drawn above the plunger
+      const y = YC - HP - 6;
+      el('path', {d: `M${X0},${y - 5}V${YC - HP} M${xl},${y}H${X0} M${xl + 4},${y - 3}L${xl},${y}L${xl + 4},${y + 3} M${X0 - 4},${y - 3}L${X0},${y}L${X0 - 4},${y + 3}`, stroke: C.fg, 'stroke-width': 1, fill: 'none'}, dimX);
+    }
+    txt(dimX, Math.min(xl, X0) - 4, YC + 4, `x = ${S.xcm} cm`, {'text-anchor': 'end', fill: C.fg, 'font-size': 11, 'font-weight': 600});
+    // force arrow (log length so 10 N to 50 kN all show)
+    gForce.innerHTML = '';
+    const F = Math.abs(S.f);
+    if (F > 0.5) {
+      const len = 18 + 92 * Math.min(1, Math.log10(1 + F / 10) / Math.log10(1 + 60000 / 10));
+      const y = YC - HP - 28, x1 = 392, x0 = x1 - len;
+      el('path', {d: `M${x1},${y}H${x0 + 8}`, stroke: C.warn, 'stroke-width': 4}, gForce);
+      el('path', {d: `M${x0 + 10},${y - 8}L${x0},${y}L${x0 + 10},${y + 8}Z`, fill: C.warn}, gForce);
+      txt(gForce, x1, y - 10, `f = ${fmt(S.f)} N`, {'text-anchor': 'end', fill: C.warn, 'font-weight': 700, 'font-size': 12});
+    }
+    coilLbl.textContent = `N = ${S.N}`;
+    iLbl.textContent = `i = ${S.i} A`;
+  }
+
+  // drag the plunger
+  let drag = null;
+  function svgX(ev) {
+    const pt = svgG.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    return pt.matrixTransform(svgG.getScreenCTM().inverse()).x;
+  }
+  plunger.addEventListener('pointerdown', ev => {
+    drag = {x0: svgX(ev), v0: +iX.value}; plunger.classList.add('drag');
+    plunger.setPointerCapture(ev.pointerId); ev.preventDefault();
+  });
+  plunger.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const v = Math.round((drag.v0 + (svgX(ev) - drag.x0) / PX) * 2) / 2;
+    const c = Math.max(+iX.min, Math.min(+iX.max, v));
+    if (c !== +iX.value) { iX.value = c; compute(); }
+  });
+  ['pointerup', 'pointercancel'].forEach(t => plunger.addEventListener(t, () => { drag = null; plunger.classList.remove('drag'); }));
+
+  // ---------- λ–i plane ----------
+  const svgP = $('svgP'), PL = 52, PR = 390, PT = 12, PB = 214;
+  function drawPlane(S) {
+    svgP.innerHTML = '';
+    const imax = nice(Math.max(1, S.i) * 1.3), lmax = nice(S.L0 * imax * 1.02);
+    const X = i => PL + (PR - PL) * i / imax, Y = l => PB - (PB - PT) * l / lmax;
+    // grid + axes
+    for (let k = 0; k <= 4; k++) {
+      const ii = imax * k / 4, ll = lmax * k / 4;
+      el('line', {x1: X(ii), x2: X(ii), y1: PT, y2: PB, stroke: C.grid}, svgP);
+      el('line', {x1: PL, x2: PR, y1: Y(ll), y2: Y(ll), stroke: C.grid}, svgP);
+      txt(svgP, X(ii), PB + 13, fmt(ii), {'text-anchor': 'middle', 'font-size': 10});
+      txt(svgP, PL - 4, Y(ll) + 3.5, fmt(ll), {'text-anchor': 'end', 'font-size': 10});
+    }
+    el('path', {d: `M${PL},${PT}V${PB}H${PR}`, fill: 'none', stroke: '#9ca3af'}, svgP);
+    txt(svgP, PR, PB + 28, 'i (A)', {'text-anchor': 'end', 'font-size': 10.5});
+    txt(svgP, PL + 4, PT + 9, 'λ (Wb·turn)', {'font-size': 10.5});
+    // lines λ = L i, clipped to the plot
+    function line(Lv, col, dash, label) {
+      const iEnd = Math.min(imax, lmax / Lv);
+      el('path', {d: `M${X(0)},${Y(0)}L${X(iEnd)},${Y(Lv * iEnd)}`, stroke: col, 'stroke-width': 2, 'stroke-dasharray': dash || ''}, svgP);
+      const lx = X(iEnd), ly = Y(Lv * iEnd);
+      txt(svgP, Math.min(lx + 3, PR - 2), ly < PT + 14 ? ly + 14 : ly - 4, label, {'text-anchor': lx > PR - 60 ? 'end' : 'start', fill: col, 'font-size': 10.5, 'font-weight': 600});
+    }
+    const a = [S.i, S.lam1], b = [S.i2, S.lam2];
+    const poly = (pts, attrs) => el('path', Object.assign({d: 'M' + pts.map(([i, l]) => `${X(i)},${Y(l)}`).join('L') + 'Z'}, attrs), svgP);
+    if (S.i > 0) {
+      poly([[0, 0], a, [0, S.lam1]], {fill: C.w, 'fill-opacity': 0.16});
+      poly([[0, 0], a, [S.i, 0]], {fill: C.wc, 'fill-opacity': 0.16});
+      txt(svgP, X(S.i * 0.22), Y(S.lam1 * 0.62), 'W', {fill: C.w, 'font-weight': 700, 'font-size': 13, 'text-anchor': 'middle'});
+      txt(svgP, X(S.i * 0.72), Y(S.lam1 * 0.22), 'W′', {fill: C.wc, 'font-weight': 700, 'font-size': 13, 'text-anchor': 'middle'});
+    }
+    line(S.L1, C.fg, '', 'L(x)');
+    if (S.moved) line(S.L2, C.mech, '6 4', 'L(x − Δx)');
+    if (S.i > 0 && S.moved) {
+      poly([[0, 0], a, b], {fill: C.mech, 'fill-opacity': 0.42, stroke: C.mech, 'stroke-width': 1.2});
+      el('path', {d: `M${X(a[0])},${Y(a[1])}L${X(b[0])},${Y(b[1])}`, stroke: C.mech, 'stroke-width': 2.4}, svgP);
+      el('circle', {cx: X(b[0]), cy: Y(b[1]), r: 4, fill: C.mech}, svgP);
+      txt(svgP, X(b[0]) + (hold === 'i' ? 7 : -7), Y(b[1]) - 5, 'b', {fill: C.mech, 'font-weight': 700, 'font-size': 12, 'text-anchor': hold === 'i' ? 'start' : 'end'});
+    }
+    if (S.i > 0) {
+      el('circle', {cx: X(a[0]), cy: Y(a[1]), r: 4, fill: C.fg}, svgP);
+      txt(svgP, X(a[0]) + 7, Y(a[1]) + 12, 'a', {fill: C.fg, 'font-weight': 700, 'font-size': 12});
+    }
+    txt(svgP, PR, PB + 28, '', {});
+    txt(svgP, PL, 244, S.moved ? (hold === 'i' ? 'a → b at constant i: green area = mechanical work' : 'a → b at constant λ: green area = mechanical work') : (+iD.value > 0 ? 'The plunger is at the end of its travel: no move' : 'Set Δx > 0 to see a move'),
+      {'font-size': 10.5, fill: S.moved ? C.mech : C.mut});
+  }
+
+  // ---------- compute ----------
+  let S = {};
+  function limitCurrent() {                    // keep B_gap = μ0 N i / 2g at or below BMAX
+    const imax = Math.floor(BMAX * 2 * (+iG.value / 1000) / (MU0 * +iN.value) * 10) / 10;
+    iI.max = imax;
+    if (+iI.value > imax) iI.value = imax;
+    return imax;
+  }
+  function compute() {
+    const imax = limitCurrent();
+    const xcm = +iX.value, i = +iI.value, N = +iN.value, gmm = +iG.value, dxcm = +iD.value;
+    const x = xcm / 100, g = gmm / 1000;
+    const x2cm = Math.max(+iX.min, xcm - dxcm), x2 = x2cm / 100;
+    const L1 = L(x, N, g), L2 = L(x2, N, g), L0 = L(0, N, g), dL = dLdx(x, N, g), dL2 = dLdx(x2, N, g);
+    const lam1 = L1 * i;
+    let i2, lam2, Welec, dWm;
+    if (hold === 'i') { i2 = i; lam2 = L2 * i; Welec = i * (lam2 - lam1); dWm = 0.5 * (L2 - L1) * i * i; }
+    else { lam2 = lam1; i2 = L2 > 0 ? lam1 / L2 : 0; Welec = 0; dWm = 0.5 * lam1 * lam1 * (1 / L2 - 1 / L1); }
+    const Wmech = Welec - dWm;
+    S = {xcm, x2cm, i, N, gmm, L0, L1, L2, lam1, lam2, i2, Welec, dWm, Wmech, moved: x2cm < xcm,
+         W: 0.5 * L1 * i * i, f: 0.5 * i * i * dL, f2: 0.5 * i2 * i2 * dL2, B: MU0 * N * i / (2 * g)};
+
+    $('vX').textContent = xcm + ' cm'; $('vI').textContent = i + ' A'; $('vImax').textContent = imax; $('vN').textContent = N;
+    $('vG').textContent = gmm + ' mm'; $('vD').textContent = dxcm + ' cm';
+    $('hI').classList.toggle('on', hold === 'i'); $('hL').classList.toggle('on', hold === 'lam');
+
+    drawGeo(S); drawPlane(S); readout();
+  }
+
+  function readout() {
+    const chip = (c, s) => `<span class="chip" style="background:${c}22;color:${c}">${s}</span>`;
+    let bal = '';
+    if (S.moved && S.i > 0) {
+      bal = `<div class="full bal"><span class="k">Move in by ${fmt(S.xcm - S.x2cm)} cm:</span>` +
+        chip(C.fg, `electrical in ${fmt(S.Welec)} J`) + '=' +
+        chip(C.w, `ΔW ${S.dWm >= 0 ? '+' : ''}${fmt(S.dWm)} J`) + '+' +
+        chip(C.mech, `mechanical ${fmt(S.Wmech)} J`) + '</div>' +
+        `<div class="full hide-embed"><span class="k">${hold === 'i'
+          ? 'Constant i: the source supplies twice the mechanical work; half is stored in the field.'
+          : `Constant λ: no electrical input; the work comes out of the stored energy, and i drops to ${fmt(S.i2)} A, so the force at the end is ${fmt(S.f2)} N.`}</span></div>`;
+    }
+    $('out').innerHTML =
+      `<div><span class="k">L(x)</span> <b>${fmt(S.L1)} H</b></div>` +
+      `<div><span class="k">λ = L i</span> <b>${fmt(S.lam1)} Wb·t</b></div>` +
+      `<div><span class="k">W = W′ = ½Li²</span> <b>${fmt(S.W)} J</b></div>` +
+      `<div><span class="k">f = ½i² dL/dx</span> <b style="color:${C.warn}">${fmt(S.f)} N</b></div>` +
+      (S.xcm < 0 ? `<div class="full">Plunger fully under the poles: moving it further does not change L, so dL/dx = 0 and f = 0 (fringing ignored).</div>` : '') +
+      bal +
+      (S.B >= BMAX - 0.01 ? `<div class="full warn hide-embed">Current limit reached: B in the gap is ${fmt(S.B)} T. Above about ${BMAX} T the steel starts to saturate and this linear model no longer holds.</div>` : '');
+  }
+
+  [iX, iI, iN, iG, iD].forEach(e => e.addEventListener('input', compute));
+  $('hI').addEventListener('click', () => { hold = 'i'; compute(); });
+  $('hL').addEventListener('click', () => { hold = 'lam'; compute(); });
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    const nav = {ArrowRight: 'gotoNextSlide', PageDown: 'gotoNextSlide', ArrowLeft: 'gotoPreviousSlide', PageUp: 'gotoPreviousSlide'}[e.key];
+    try { if (nav && window.parent !== window && window.parent.slideshow) window.parent.slideshow[nav](); } catch (_) {}
+  });
+
+  // ---------- quiz ----------
+  const QUIZ = [
+    ['N = 1000, i = 4 A, g = 2 mm. Drag the plunger from x = 2 cm to x = 12 cm. Does the force change?',
+     'No, it stays at −251 N. L(x) is a straight line in x, so dL/dx and the force are constant. The minus sign means the plunger is pulled in.'],
+    ['Now drag the plunger past the pole edge, to x = −3 cm. What is the force, and why?',
+     'Zero. The overlap is already the full pole width d, so moving further does not change the gap area, L or the stored energy: dL/dx = 0. (Real poles have some fringing flux, so the force falls off smoothly near x = 0 rather than jumping to zero.)'],
+    ['Set i = 2 A and note the force. Now go back to 4 A. What happened?',
+     'The force went up 4×, from −62.8 N to −251 N. The force depends on i², not i.'],
+    ['Keep i = 2 A and halve the gap from 2 mm to 1 mm. By how much does the force change? Compare with the junkyard magnet.',
+     '2×, from −62.8 N to −126 N. Here the plunger moves sideways, so the gap length stays fixed and f ∝ 1/g. In the junkyard magnet the gap itself closes, and f ∝ 1/g².'],
+    ['Back to g = 2 mm, i = 4 A. Hold i constant and move in by Δx = 3 cm. Compare the electrical energy in with the mechanical work out.',
+     'Electrical in = 15.1 J, mechanical out = 7.54 J (= 251 N × 3 cm). Half of the input goes to mechanical work and the other half increases the stored energy.'],
+    ['Switch to λ constant. Where does the mechanical work come from now? What happens to the current?',
+     'From the stored energy: ΔW is negative and there is no electrical input. As L rises, i = λ/L must fall.'],
+    ['With Δx = 3 cm, the green areas for constant i and constant λ are slightly different. Shouldn\'t the force be the same?',
+     'The force at the starting position is the same. During a finite move at constant λ the current drops, so the force drops along the way. Set Δx → 0.5 cm: the two areas become almost equal.'],
+    ['Try to push the current higher. Why does the slider stop at 4.7 A? What about the lecture example with i = 10 A?',
+     'B in the gap = μ₀Ni/2g, so B ≤ 1.5 T gives i ≤ 3g/(μ₀N) = 4.77 A. At 10 A the linear model gives 3.1 T, which steel cannot carry: the real force would be well below −1571 N. Halve N or double g and the limit changes.'],
+  ];
+  let qi = 0;
+  function showQ() {
+    $('qn').textContent = `(${qi + 1}/${QUIZ.length})`;
+    $('qq').innerHTML = QUIZ[qi][0]; $('qa').innerHTML = QUIZ[qi][1]; $('qa').style.display = 'none';
+    $('qshow').textContent = 'Show answer';
+  }
+  $('qshow').addEventListener('click', () => {
+    const on = $('qa').style.display !== 'block';
+    $('qa').style.display = on ? 'block' : 'none'; $('qshow').textContent = on ? 'Hide answer' : 'Show answer';
+  });
+  $('qnext').addEventListener('click', () => { qi = (qi + 1) % QUIZ.length; showQ(); });
+
+  compute(); showQ();
+})();
+</script>
+</body>
+</html>

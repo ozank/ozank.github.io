@@ -31,7 +31,7 @@ class: center, middle
 Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ---
-# Lorenz Force
+# Lorentz Force
 
 ## \\(\vec{F} = q (\vec{E} + \vec{v} \times \vec{B})\\)
 --
@@ -40,29 +40,30 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ## \\(\vec{F} = q \vec{v} \times \vec{B}\\)
 --
 
-### or alternatively force density (\\(N/m^3\\))):
+### or alternatively force density (\\(N/m^3\\)):
 ## \\(\vec{f} = \rho \vec{v} \times \vec{B} = \vec{J} \times \vec{B}\\)
 
 
 #### \\( \rho \\): Charge density (C/m3) , \\( \vec{v} \\): velocity
 
 ---
-#Lorenz Force
 
-## \\(\vec{F} = \vec{J} \times \vec{B}\\)
+## \\(\vec{f} = \vec{J} \times \vec{B} \quad\\)  (\\(N/m^3\\)):
+## For a wire of length \\(l\\) carrying current I: \\( \vec{F} = I \, \vec{l} \times \vec{B} \\)
+
 
 ![](http://sharkphysics.weebly.com/uploads/8/5/9/5/8595301/265734720.png?452)
 ---
-# Lorenz Force Applications
+# Lorentz Force Applications
 
 - ### [Force Demo](http://www.youtube.com/watch?v=K9ks_DNPAFQ)
 - ### [Homopolar Motor](http://www.youtube.com/watch?v=kJKuNcgbW-o)
-- ### [Wolrd's Simplest Electric Train](https://www.youtube.com/watch?v=J9b0J29OzAU)
+- ### [World's Simplest Electric Train](https://www.youtube.com/watch?v=J9b0J29OzAU)
 
 - ### [Electromagnetic Aircraft Launcher](https://www.youtube.com/watch?v=T1Icd3MFmWc)
 - ### [Navy Railgun](https://www.youtube.com/watch?v=NmFeRYPNP88), [Railgun-2](https://www.youtube.com/watch?v=_VvXXtT3HoU)
 - ### [Aselsan Tufan](https://www.youtube.com/watch?v=O5GtuQk3t44)
-- ### [Aselsan Tufan-2](https://www.youtube.com/watch?v=MxloiA5mSSk)
+- ### [Aselsan Tufan-2](https://www.youtube.com/watch?v=DneZ3aYCXac)
 
 ---
 # Determine the direction of rotation
@@ -97,7 +98,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 - ## Electric Losses (Ohmic Losses)
 --
 
-- ## Magnetic Losses (Hysteresis Loss)
+- ## Magnetic Losses (Hysteresis and Eddy Current)
 --
 
 - ## Mechanical Losses (Friction etc)
@@ -113,12 +114,9 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 
 ---
-# Energy Balance
-
-![](./images/emec_horizontal.png)
----
 
 # Energy Balance
+--
 
 ### Ignore resistive and friction losses
 --
@@ -139,10 +137,10 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ## Same can be obtained from the power relations
 
 
-## \\( \dfrac{\partial W\_{magnetic}}{\partial t}  =  V.i - f_{mech} \dfrac{\partial x}{\partial t} \\)
+## \\( \dfrac{d W\_{magnetic}}{d t}  =  V.i - f_{mech} \dfrac{d x}{d t} \\)
 --
 
-## \\( \dfrac{\partial W\_{magnetic}}{\partial t}  =  i \dfrac{\partial \lambda}{\partial t} - f_{mech} \dfrac{\partial x}{\partial t} \\)
+## \\( \dfrac{d W\_{magnetic}}{d t}  =  i \dfrac{d \lambda}{d t} - f_{mech} \dfrac{d x}{d t} \\)
 
 ---
 
@@ -156,21 +154,22 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ## or from B-H curve
 
-## \\(W\_{stored} = \int \_{volume } (\int_0^B H dB) \\)
+## \\(W\_{stored} = \int \_{volume } (\int_0^B H dB \, dV) \\)
 ---
-# Magnetic Energy
+# Magnetic Co-Energy
 
-### In Linear Systems:
+## \\( W'_{mag} = \int_0^i \lambda(i) \, di \\)
+
+## \\( W\_{mag} + W'\_{mag} = \lambda i \\)
 --
+
+
+### In Linear Systems only:
 
 ## Magnetic Energy = Magnetic Co-Energy
 --
 
-## Magnetic Energy + Magnetic Co-Energy = \\(\lambda i\\)
---
-
-### Thus (only in linear systems)
-## W(magnetic) = \\(\dfrac{1}{2} \lambda i = \dfrac{1}{2} L i^2 =\dfrac{1}{2L} \lambda^2 \\)
+### \\( W\_{mag} = W'\_{mag} = \dfrac{1}{2} \lambda i = \dfrac{1}{2} L i^2 =\dfrac{1}{2L} \lambda^2 \\)
 
 
 ---
@@ -179,9 +178,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 <img src="./images/emec_relay.png" alt="Drawing" style="width: 800px;"/>
 ---
 # Example:
-
----
-# Example:
+--
 
 ### Find magnetic stored energy as a function of x. (I=10 A)
 
@@ -208,9 +205,9 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ### Some useful reading:
 
-- #### [MIT From Lasers to Motors](http://ocw.mit.edu/courses/electrical-engineering-and-computer-science/6-007-electromagnetic-energy-from-motors-to-lasers-spring-2011/readings/MIT6_007S11_forces.pdf)
+- #### [MIT From Lasers to Motors](https://ocw.mit.edu/courses/6-007-electromagnetic-energy-from-motors-to-lasers-spring-2011/pages/lecture-notes/)
 
-- #### [Fitzgerald-Electromechanical Energy Conversion](https://feevuted.edu.vn/wp-content/uploads/2018/02/Fitzgerald-2002-Electric-Machinery_Cambrige.pdf)
+- #### [Gieras-Electromechanical Energy Conversion](https://www.taylorfrancis.com/chapters/mono/10.1201/9781315371429-1/introduction-electromechanical-energy-conversion-jacek-gieras)
 
 ---
 # Force from Stored Energy
@@ -223,11 +220,30 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ### \\(Force = \dfrac{i^2}{2} \dfrac{d L(x)}{dx} \\)
 ---
+# Quick Check
+
+## If you reverse the coil current, does the force reverse?
+--
+
+## No: \\(f\_{fld} = \dfrac{i^2}{2}\dfrac{dL}{dx}\\) depends on \\(i^2\\)
+
+### Reluctance force always pulls the moving part to close the gap.
+### This is why the relay or a junkyard magnet works with AC too.
+
+
+---
 # Example: Previous Example
 
 ### Derive the force as a function of position
 
 <img src="./images/emec_ex2.png" alt="Drawing" style="width: 800px;"/>
+
+---
+# Try it: Plunger Force
+
+<iframe src="../interactive/plunger_force_explorer.html?embed" width="800" height="480" style="border:0"></iframe>
+
+#### Try it yourself: [keysan.me/presentations/interactive/plunger_force_explorer.html](https://keysan.me/presentations/interactive/plunger_force_explorer.html)
 
 ---
 
@@ -237,6 +253,13 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ### Derive the force:
 
 <img src="./images/junkyard_magnet_example.png" alt="Drawing" style="width: 500px;"/>
+---
+
+# Try it: Junkyard Magnet
+
+<iframe src="../interactive/junkyard_magnet_explorer.html?embed" width="800" height="480" style="border:0"></iframe>
+
+#### Try it yourself: [keysan.me/presentations/interactive/junkyard_magnet_explorer.html](https://keysan.me/presentations/interactive/junkyard_magnet_explorer.html)
 
 ---
 # Virtual Work Method
@@ -256,6 +279,8 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ## When MMF (\\(NI\\)) is constant:
 
 ### \\(Force = \dfrac{\partial W'\_{mag}(\mathrm{F}, x)}{\partial x} |\_{\mathrm{F} = constant}\\)
+
+### Linear system: \\(W' = \frac{1}{2} L(x) i^2 \Rightarrow f\_{fld} = \dfrac{i^2}{2} \dfrac{dL}{dx}\\) (same result)
 ---
 # Some Applications
 --
@@ -267,10 +292,11 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ---
 ## Speaker is just a solenoid
 
-<img src="https://animagraffs.com/wp-content/uploads/loudspeaker/magnet.gif" alt="Drawing" style="width: 500px;"/>
-## [How Speakers Work](http://animagraffs.com/loudspeaker/)
+<img src="./images/ee362/speaker_animation.gif" alt="Drawing" style="width: 500px;"/>
 
-#### ([Reading assignment](http://ocw.mit.edu/courses/electrical-engineering-and-computer-science/6-007-electromagnetic-energy-from-motors-to-lasers-spring-2011/lecture-notes/MIT6_007S11_lec13.pdf))
+## [How Speakers Work](https://www.youtube.com/watch?v=RxdFP31QYAg)
+
+#### ([Reading assignment](https://ocw.mit.edu/courses/6-007-electromagnetic-energy-from-motors-to-lasers-spring-2011/resources/mit6_007s11_lec13/))
 ---
 # Who is this guy?
 
@@ -281,7 +307,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ### Founder of Bose Corp, MIT Professor, Electrical Engineering
 
-<img src="https://www.cnet.com/a/img/resize/5d5ade0d9c2295b58b9cf6dda046262e51c29f04/hub/2015/09/01/35d677b5-4b15-4e3b-a0bf-38e9c9d36907/06bose-soundlink-around-ear-wireless-headphones-ii.jpg?auto=webp&width=768" alt="Drawing" style="width: 500px;"/>
+<img src="https://brain-images-ssl.cdn.dixons.com/7/4/10169747/l_10169747_011.jpg" alt="Drawing" style="width: 300px;"/>
 
 ### [How Amar Bose used research to build better speakers](https://www.cnbc.com/2016/03/24/how-amar-bose-used-research-to-build-better-speakers.html)
 
@@ -297,11 +323,11 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 # Malaria vs Permeability
 --
 
-## Diagnosis using Magnetic Alignment
-
-<img src="https://www.researchgate.net/profile/Xin-Zhang-33/publication/316325910/figure/fig22/AS:987638823669762@1612482853732/Malaria-infected-RBC-separation-using-a-high-magnetic-field-gradient-a-Schematic.ppm" alt="Drawing" style="width: 600px;"/>
+<img src="https://media.springernature.com/full/springer-static/image/art%3A10.1186%2Fs12936-021-03688-0/MediaObjects/12936_2021_3688_Fig2_HTML.png" alt="Drawing" style="width: 600px;"/>
 
 ### [Magnets diagnose malaria in minutes](http://news.mit.edu/2014/new-method-diagnose-malaria-0831)
+
+### [Unmasking Malaria With A Cheap Magnet And A Laser Pointer](https://www.youtube.com/watch?v=43VkhIW2QAs)
 ---
 # Malaria vs Permeability
 
@@ -319,30 +345,37 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 
 ---
-# Rail Gun Example:
+# Coil Gun vs Rail Gun:
 
 <img src="http://pop.h-cdn.co/assets/16/22/768x496/gallery-1465165715-3mpujgm.jpg" alt="Drawing" style="width: 500px;"/>
 
+### Rail gun: Lorentz force \\(I\,\vec{l} \times \vec{B}\\) on the armature
+### Coil gun: reluctance force, \\(\frac{i^2}{2}\frac{dL}{dx}\\) pulls the iron projectile into the coil
+---
+# Coil Gun vs Rail Gun:
 
-###[Mini Coil Gun](http://www.youtube.com/watch?v=lIEgg7d8ZsU), [Large Rail Gun](http://www.youtube.com/watch?v=wa_vuX5_oAk), [Part-2](http://www.youtube.com/watch?v=rAwvnXYH488), [How it works](http://www.youtube.com/watch?v=PQNHsS-BNs4)
+<img src="http://pop.h-cdn.co/assets/16/22/768x496/gallery-1465165715-3mpujgm.jpg" alt="Drawing" style="width: 500px;"/>
 
-### [Reading assignment](http://ocw.mit.edu/courses/electrical-engineering-and-computer-science/6-007-electromagnetic-energy-from-motors-to-lasers-spring-2011/lecture-notes/MIT6_007S11_lec14.pdf)
+###[Mini Coil Gun](http://www.youtube.com/watch?v=lIEgg7d8ZsU), [Large Rail Gun](https://www.youtube.com/watch?v=O2QqOvFMG_A), [Japan's Railgun](https://www.youtube.com/watch?v=7-R7E5R0pWA), [How it works](http://www.youtube.com/watch?v=PQNHsS-BNs4)
+
+### [Reading assignment](https://ocw.mit.edu/courses/6-007-electromagnetic-energy-from-motors-to-lasers-spring-2011/resources/mit6_007s11_lec14/)
 
 ---
 
 # Summary
 
-## Magnetic Circuit Tries
+## The force always acts in the direction that
 --
 
-- ## To reduce \\(W\_{magnetic}\\) if \\(\Phi\\) is constant
+- ## reduces \\(W\_{magnetic}\\) if \\(\Phi\\) is constant
 --
 
-- ## To maximize the inductance
+- ## increases the inductance
 --
 
-- ## To minimize the reluctance (\\(L=N^2/R\\))
+- ## reduces the reluctance (\\(L=N^2/R\\))
 
+## All three say the same thing: the moving part closes the air gap.
 
 ---
 ## You can download this presentation from: [keysan.me/ee361](http://keysan.me/ee361)

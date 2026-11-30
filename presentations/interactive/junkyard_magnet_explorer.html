@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Junkyard Magnet Explorer</title>
+<link href="https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2937; --muted:#6b7280; --grid:#e5e7eb; --panel:#f8fafc;
+    --fi:#dc2626; --fl:#2563eb; --flux:#7c3aed; --cu:#b45309; --ok:#047857; --warn:#b91c1c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:940px;margin:0 auto;padding:6px 14px 10px}
+  header h1{font-family:'Yanone Kaffeesatz',sans-serif;font-weight:400;font-size:30px;margin:2px 0 0}
+  header p{margin:0 0 4px;color:var(--muted)}
+  svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+  svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .figs{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"geo right";gap:4px 16px;align-items:start}
+  #geo{grid-area:geo} #right{grid-area:right}
+  .panel-t{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:2px 0 0}
+  .controls{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-top:6px}
+  .slider{display:flex;align-items:center;gap:8px;flex:1 1 260px;min-width:0}
+  .slider label{white-space:nowrap;font-weight:600;min-width:118px}
+  .slider input{flex:1;min-width:0;accent-color:#374151}
+  .sub{font-weight:400;color:var(--muted);font-size:12px}
+  .buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .buttons .lbl{font-size:12px;color:var(--muted);margin-right:-2px}
+  button{font:inherit;font-size:13px;padding:4px 11px;border:1px solid #d1d5db;border-radius:6px;
+    background:#fff;color:var(--fg);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:hover{background:#f3f4f6}
+  button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  input[type=range]{height:28px;touch-action:pan-y}
+  .readout{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;font-size:13px;margin-top:6px;
+    background:var(--panel);padding:7px 11px;border-radius:8px;border:1px solid var(--grid)}
+  .readout .k{color:var(--muted)}
+  .readout .full{grid-column:1/-1}
+  .warn{color:var(--warn)}
+  .quiz{margin-top:10px;background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:7px 11px}
+  .quiz h3{margin:0 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .quiz .q{font-weight:600}
+  .quiz .a{margin-top:4px;color:var(--ok);display:none}
+  .quiz .row{display:flex;gap:6px;margin-top:6px}
+  #plate{cursor:grab;touch-action:none}
+  #murRow.off{opacity:.35;pointer-events:none}
+  #plate.drag{cursor:grabbing}
+
+  /* embedded in a slide (iframe ~800 × 480) */
+  body.embed header, body.embed .quiz, body.embed .panel-t, body.embed .hide-embed{display:none}
+  body.embed .wrap{padding:0 6px 2px}
+  body.embed .figs{gap:0 10px}
+  body.embed .controls{gap:0 16px;margin-top:0}
+  body.embed .slider label{font-size:13px;min-width:100px}
+  body.embed .slider input{height:22px}
+  body.embed .buttons{gap:4px}
+  body.embed button{font-size:12px;padding:2px 8px}
+  body.embed .readout{margin-top:2px;padding:4px 9px;font-size:12.5px}
+
+  @media (max-width:700px){
+    .wrap{display:flex;flex-direction:column;padding:4px 8px 14px}
+    .figs{display:contents}
+    header{order:0} #geo{order:1} .controls{order:2} #right{order:3} .quiz{order:4}
+    header h1{font-size:26px}
+    .panel-t{margin-top:10px}
+    .controls{gap:6px;margin-top:4px}
+    .slider{flex:1 1 100%}
+    .slider label{min-width:112px;font-size:15px}
+    input[type=range]{height:36px}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:26px;height:26px}
+    .buttons{width:100%}
+    .buttons button{flex:1;min-height:42px;font-size:14px;padding:6px 4px}
+    .buttons .lbl{width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Junkyard Magnet Explorer</h1>
+    <p>An N-turn coil drives flux down one pole, through the steel plate and back up the other pole. Each pole face is W × D = 10 cm × 20 cm; the iron path (core + plate) is 60 cm long with the same cross-section. Drag the plate or use the sliders, and compare three core materials.</p>
+  </header>
+
+  <div class="figs">
+    <div id="geo">
+      <div class="panel-t">Side view (gap drawn larger than scale)</div>
+      <svg id="svgG" viewBox="0 0 400 330" role="img" aria-label="U-core electromagnet above a steel plate"></svg>
+    </div>
+    <div id="right">
+      <div class="panel-t">Lifting force vs gap at constant i (selected core bold); blue = λ constant</div>
+      <svg id="svgP" viewBox="0 0 400 228" role="img" aria-label="Force versus air gap"></svg>
+      <div class="readout" id="out"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="buttons">
+      <span class="lbl">Core:</span>
+      <button id="mInf">μ → ∞</button><button id="mLin">Linear μ<sub>r</sub></button><button id="mSat">Saturating steel</button>
+    </div>
+    <div class="slider" id="murRow"><label for="iMur">μ<sub>r</sub> = <span id="vMur"></span></label><input id="iMur" type="range" min="100" max="5000" step="100"></div>
+    <div class="slider"><label for="iGp">g = <span id="vG"></span></label><input id="iGp" type="range" min="0" max="40" step="0.5"></div>
+    <div class="slider"><label for="iI">i = <span id="vI"></span></label><input id="iI" type="range" min="0" max="100" step="0.5"></div>
+    <div class="slider"><label for="iN">N = <span id="vN"></span></label><input id="iN" type="range" min="100" max="1000" step="50"></div>
+    <div class="buttons">
+      <span class="lbl">When the gap changes, hold:</span>
+      <button id="hI">i constant</button><button id="hL">λ constant</button>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <h3>Check yourself <span id="qn"></span></h3>
+    <div class="q" id="qq"></div>
+    <div class="a" id="qa"></div>
+    <div class="row buttons"><button id="qshow">Show answer</button><button id="qnext">Next ▶</button></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  if (q.has('embed')) document.body.classList.add('embed');
+  const C = {fi:'#dc2626', fl:'#2563eb', flux:'#7c3aed', cu:'#b45309', iron:'#94a3b8', plate:'#475569',
+             grid:'#e5e7eb', mut:'#6b7280', fg:'#1f2937', warn:'#b91c1c', ok:'#047857'};
+  const MU0 = 4e-7 * Math.PI, A = 0.10 * 0.20, LC = 0.60, BS = 1.6, G = 9.81;
+  const MODELS = {inf: 'μ → ∞', lin: 'Linear', sat: 'Saturating steel'};
+
+  const iG = $('iGp'), iI = $('iI'), iN = $('iN'), iMur = $('iMur');
+  const num = (k, def) => (q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : def);
+  iG.value = num('g', 10); iN.value = num('N', 500); iI.value = num('i', 20); iMur.value = num('mur', 1000);
+  let model = ({lin: 'lin', sat: 'sat'})[q.get('model')] || 'inf';
+  let hold = q.get('hold') === 'lam' ? 'lam' : 'i';
+  let Bheld = null;
+  let iCur = +iI.value;                          // actual current (not rounded to the slider step)
+
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(svgNS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(parent, x, y, s, attrs = {}) {
+    const t = el('text', Object.assign({x, y, 'font-size': 11, fill: C.mut}, attrs), parent);
+    t.innerHTML = s; return t;
+  }
+  function fmt(x, d = 3) {
+    if (x === Infinity) return '∞';
+    if (!isFinite(x)) return '—';
+    if (Math.abs(x) < 1e-9) return '0';
+    if (Math.abs(x) >= 1000) return Math.round(x).toLocaleString('en-US');
+    return (+x.toPrecision(d)).toString();
+  }
+  function nice(x) {
+    if (!(x > 0)) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(x)));
+    for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= x * 0.999) return m * p;
+    return 10 * p;
+  }
+
+  // ---------- magnetic model ----------
+  // Same cross-section A everywhere, so B is the same in the core, the plate and both gaps.
+  // Ampère: N i = H_core·LC + 2g·B/μ0.  Force on the plate (Maxwell stress, two pole faces): F = B²A/μ0.
+  const Bcore = (H, mur) => MU0 * H + 2 * BS / Math.PI * Math.atan(Math.PI * MU0 * (mur - 1) * H / (2 * BS));   // saturating steel
+  function Hcore(B, mur, m) {                    // core field needed for flux density B
+    if (m === 'inf') return 0;
+    if (m === 'lin') return B / (MU0 * mur);
+    let lo = 0, hi = B / MU0;
+    for (let k = 0; k < 70; k++) { const H = (lo + hi) / 2; if (Bcore(H, mur) > B) hi = H; else lo = H; }
+    return (lo + hi) / 2;
+  }
+  function Bof(m, N, i, g, mur) {                // flux density for a given current
+    if (m === 'inf') return g > 0 ? MU0 * N * i / (2 * g) : (i > 0 ? Infinity : 0);
+    if (m === 'lin') return MU0 * N * i / (2 * g + LC / mur);
+    let lo = 0, hi = N * i / LC;
+    for (let k = 0; k < 70; k++) {
+      const H = (lo + hi) / 2;
+      if (H * LC + 2 * g * Bcore(H, mur) / MU0 > N * i) hi = H; else lo = H;
+    }
+    return Bcore((lo + hi) / 2, mur);
+  }
+  const iOf = (m, N, B, g, mur) => (Hcore(B, mur, m) * LC + 2 * g * B / MU0) / N;   // current for a given B
+  const Fof = B => B === Infinity ? Infinity : B * B / MU0 * A;
+
+  // ---------- geometry ----------
+  const svgG = $('svgG'), YP = 190, PT = 24;
+  const coreP = el('path', {d: 'M60,28a8,8 0 0 1 8,-8H332a8,8 0 0 1 8,8V190H260V80H140V190H60Z', fill: C.iron}, svgG);
+  txt(svgG, 121, 140, 'pole', {'text-anchor': 'middle', fill: '#fff', 'font-size': 10.5, 'font-weight': 600});
+  txt(svgG, 279, 140, 'pole', {'text-anchor': 'middle', fill: '#fff', 'font-size': 10.5, 'font-weight': 600});
+  for (let k = 0; k < 8; k++) {
+    const x = 160 + k * 11.5;
+    el('path', {d: `M${x - 3},12L${x + 4},88`, stroke: C.cu, 'stroke-width': 5.5, 'stroke-linecap': 'round'}, svgG);
+  }
+  const modelLbl = txt(svgG, 100, 40, '', {'text-anchor': 'middle', fill: '#fff', 'font-size': 10, 'font-weight': 600});
+  const coilLbl = txt(svgG, 200, 104, '', {'text-anchor': 'middle', fill: C.cu, 'font-weight': 700, 'font-size': 12});
+  const gDyn = el('g', {}, svgG);
+  const plate = el('g', {id: 'plate'}, svgG);
+  const plRect = el('rect', {x: 30, width: 340, height: PT, rx: 3, fill: C.plate}, plate);
+  const plTxt = txt(plate, 200, 0, 'steel plate ⇅ drag', {'text-anchor': 'middle', fill: '#fff', 'font-size': 10.5, 'font-weight': 600});
+
+  const gpx = gmm => 2.4 * gmm;
+  function drawGeo(S) {
+    gDyn.innerHTML = '';
+    const yt = YP + gpx(S.gmm);
+    plRect.setAttribute('y', yt); plTxt.setAttribute('y', yt + 16);
+    if (S.i > 0) {
+      const Bd = Math.min(S.B, 3);
+      const step = Math.max(4, 16 / Math.min(3, Bd / 0.4));
+      if (yt > YP + 1) [[60, 140], [260, 340]].forEach(([a, b]) => {
+        for (let x = a + step / 2; x < b; x += step)
+          el('line', {x1: x, x2: x, y1: YP, y2: yt, stroke: C.flux, 'stroke-width': 1.3}, gDyn);
+      });
+      el('path', {d: `M100,${yt + 12}V50H300V${yt + 12}Z`, fill: 'none', stroke: C.flux, 'stroke-width': 1.3, 'stroke-dasharray': '4 4', 'stroke-opacity': 0.75}, gDyn);
+      el('path', {d: `M96,130L100,122L104,130Z`, fill: C.flux}, gDyn);
+      el('path', {d: `M296,122L300,130L304,122Z`, fill: C.flux}, gDyn);
+    }
+    el('path', {d: `M344,${YP}H396 M390,${YP}V${Math.max(yt, YP + 0.1)}` + (yt - YP > 9 ? ` M387,${YP + 4}L390,${YP}L393,${YP + 4} M387,${yt - 4}L390,${yt}L393,${yt - 4}` : ''), stroke: C.fg, 'stroke-width': 1, fill: 'none'}, gDyn);
+    txt(gDyn, 386, YP - 5, `g = ${S.gmm} mm`, {'text-anchor': 'end', fill: C.fg, 'font-weight': 600, 'font-size': 10.5});
+    const F = S.F;
+    if (F > 1) {
+      const len = F === Infinity ? 96 : 14 + 82 * Math.min(1, Math.log10(1 + F / 100) / Math.log10(1 + 2e5 / 100));
+      const y0 = yt - 3, y1 = Math.max(112, y0 - len);
+      el('path', {d: `M200,${y0}V${y1 + 9}`, stroke: C.warn, 'stroke-width': 5}, gDyn);
+      el('path', {d: `M191,${y1 + 11}L200,${y1}L209,${y1 + 11}Z`, fill: C.warn}, gDyn);
+      txt(gDyn, 214, Math.max(y1 + 26, 124), `F = ${fmt(F / 1000)} kN`, {fill: C.warn, 'font-weight': 700, 'font-size': 12});
+    }
+    txt(gDyn, 200, Math.min(yt + PT + 15, 327), F === Infinity ? 'holds an infinite mass?!' : `holds up to ≈ ${fmt(F / G)} kg`, {'text-anchor': 'middle', fill: C.fg, 'font-weight': 600, 'font-size': 11.5});
+    txt(gDyn, 57, YP - 5, `B = ${fmt(S.B, 3)} T`, {'text-anchor': 'end', 'font-size': 9.5, fill: S.B > BS ? C.warn : C.mut});
+    coilLbl.textContent = `N = ${S.N}, i = ${fmt(S.i)} A`;
+    modelLbl.textContent = model === 'inf' ? 'μ → ∞' : model === 'lin' ? `μr = ${S.mur}` : `steel, μr = ${S.mur}`;
+    coreP.setAttribute('fill', model === 'sat' && S.B > 1.4 ? '#a8a29e' : C.iron);
+  }
+
+  // drag the plate
+  let drag = null;
+  function svgY(ev) {
+    const pt = svgG.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    return pt.matrixTransform(svgG.getScreenCTM().inverse()).y;
+  }
+  plate.addEventListener('pointerdown', ev => {
+    drag = {y0: svgY(ev), g0: +iG.value}; plate.classList.add('drag');
+    plate.setPointerCapture(ev.pointerId); ev.preventDefault();
+  });
+  plate.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const v = Math.round((drag.g0 + (svgY(ev) - drag.y0) / 2.4) * 2) / 2;
+    const c = Math.max(+iG.min, Math.min(+iG.max, v));
+    if (c !== +iG.value) { iG.value = c; changed('g'); }
+  });
+  ['pointerup', 'pointercancel'].forEach(t => plate.addEventListener(t, () => { drag = null; plate.classList.remove('drag'); }));
+
+  // ---------- force vs gap ----------
+  const svgP = $('svgP'), PL = 46, PR = 362, PTOP = 20, PB = 198;
+  function drawPlot(S) {
+    svgP.innerHTML = '';
+    const gmax = 40;
+    const curve = m => { const pts = []; for (let gm = 0; gm <= gmax + 1e-9; gm += 0.25) pts.push([gm, Fof(Bof(m, S.N, S.i, gm / 1000, S.mur)) / 1000]); return pts; };
+    const satTop = Fof(Bof('sat', S.N, S.i, 0, S.mur)) / 1000;
+    const Fk = S.F / 1000;
+    const fmax = 4 * nice(1.3 * Math.max(isFinite(Fk) ? Math.min(Fk, 4 * Math.max(satTop, 1)) : 0, satTop, 1) / 4);
+    const X = gm => PL + (PR - PL) * gm / gmax, Y = fk => PB - (PB - PTOP) * Math.min(fk, fmax) / fmax;
+    for (let k = 0; k <= 4; k++) {
+      const gm = gmax * k / 4, fk = fmax * k / 4;
+      el('line', {x1: X(gm), x2: X(gm), y1: PTOP, y2: PB, stroke: C.grid}, svgP);
+      el('line', {x1: PL, x2: PR, y1: Y(fk), y2: Y(fk), stroke: C.grid}, svgP);
+      txt(svgP, X(gm), PB + 13, fmt(gm), {'text-anchor': 'middle', 'font-size': 10});
+      txt(svgP, PL - 4, Y(fk) + 3.5, fmt(fk), {'text-anchor': 'end', 'font-size': 10});
+    }
+    el('path', {d: `M${PL},${PTOP}V${PB}H${PR}`, fill: 'none', stroke: '#9ca3af'}, svgP);
+    el('line', {x1: PR, x2: PR, y1: PTOP, y2: PB, stroke: '#9ca3af'}, svgP);
+    const tstep = nice(fmax / G / 4);
+    for (let t = tstep; t * G <= fmax + 1e-9; t += tstep) {     // right axis: mass that can be held
+      el('line', {x1: PR, x2: PR + 4, y1: Y(t * G), y2: Y(t * G), stroke: '#9ca3af'}, svgP);
+      txt(svgP, PR + 6, Y(t * G) + 3.5, fmt(t) + ' t', {'font-size': 9.5});
+    }
+    txt(svgP, PR - 3, PB - 5, 'gap g (mm)', {'text-anchor': 'end', 'font-size': 10.5});
+    txt(svgP, 4, 10, 'F (kN)', {'font-size': 10.5});
+    // constant-current curves for all three cores; the selected one bold
+    const STY = {inf: '', lin: '6 3', sat: '2 3'};
+    ['inf', 'lin', 'sat'].forEach(m => {
+      const on = m === model;
+      const pts = curve(m).filter(p => isFinite(p[1]));
+      el('path', {d: 'M' + pts.map(([gm, fk]) => `${X(gm).toFixed(1)},${Y(fk).toFixed(1)}`).join('L'), fill: 'none', stroke: on ? C.fi : '#9ca3af',
+        'stroke-width': on ? 2.6 : 1.3, 'stroke-dasharray': on ? '' : STY[m], 'stroke-opacity': on && hold === 'lam' ? 0.45 : 1}, svgP);
+      const k = ['inf', 'lin', 'sat'].indexOf(m), lx = PR - 108, ly = PTOP + 12 + 13 * k;   // legend, top right
+      el('line', {x1: lx, x2: lx + 22, y1: ly - 3.5, y2: ly - 3.5, stroke: on ? C.fi : '#9ca3af', 'stroke-width': on ? 2.6 : 1.3, 'stroke-dasharray': on ? '' : STY[m]}, svgP);
+      txt(svgP, lx + 27, ly, MODELS[m], {'font-size': 9.5, fill: on ? C.fi : C.mut, 'font-weight': on ? 600 : 400});
+    });
+    if (curve(model)[0][1] > fmax) txt(svgP, X(0) + 8, PTOP + 12, model === 'inf' ? '→ ∞ as g → 0' : `↑ ${fmt(curve(model)[0][1])} kN at g = 0`, {fill: C.fi, 'font-size': 10, 'font-weight': 600});
+    // constant-flux line
+    if (isFinite(Fk)) el('line', {x1: X(0), x2: X(gmax), y1: Y(Fk), y2: Y(Fk), stroke: C.fl,
+      'stroke-width': hold === 'lam' ? 2.6 : 1.2, 'stroke-opacity': hold === 'lam' ? 1 : 0.35}, svgP);
+    if (isFinite(Fk)) el('circle', {cx: X(S.gmm), cy: Y(Fk), r: Fk > fmax ? 0 : 5, fill: C.fg}, svgP);
+    txt(svgP, PL, 222, hold === 'i' ? `Red: i held at ${fmt(S.i)} A, ${MODELS[model].toLowerCase()} core` : `Blue: flux held at B = ${fmt(S.B)} T, so F does not depend on g`,
+      {'font-size': 10.5, fill: hold === 'i' ? C.fi : C.fl});
+  }
+
+  // ---------- state ----------
+  let S = {};
+  function changed(what) {
+    const N = +iN.value, g = +iG.value / 1000, mur = +iMur.value;
+    if (hold === 'lam' && Bheld !== null && what !== 'i' && isFinite(Bheld)) {
+      iCur = Math.min(+iI.max, iOf(model, N, Bheld, g, mur)); iI.value = iCur;
+    }
+    compute(what);
+  }
+  function compute(what) {
+    const gmm = +iG.value, g = gmm / 1000, N = +iN.value, i = iCur, mur = +iMur.value;
+    const B = Bof(model, N, i, g, mur), F = Fof(B);
+    if (hold === 'lam' && (what === 'i' || what === 'init' || what === 'hold' || what === 'model' || Bheld === null)) Bheld = B;
+    const Hc = isFinite(B) ? Hcore(B, mur, model) : 0;
+    S = {gmm, N, i, mur, B, F, lam: N * B * A, coreShare: N * i > 0 && isFinite(B) ? Hc * LC / (N * i) : 0,
+         clipped: hold === 'lam' && Bheld !== null && isFinite(Bheld) && Math.abs(B - Bheld) > 1e-3 * Math.max(Bheld, 1e-6)};
+
+    $('vG').textContent = gmm + ' mm'; $('vI').textContent = fmt(i) + ' A'; $('vN').textContent = N; $('vMur').textContent = mur;
+    $('hI').classList.toggle('on', hold === 'i'); $('hL').classList.toggle('on', hold === 'lam');
+    ['inf', 'lin', 'sat'].forEach((m, k) => $(['mInf', 'mLin', 'mSat'][k]).classList.toggle('on', m === model));
+    $('murRow').classList.toggle('off', model === 'inf');
+    drawGeo(S); drawPlot(S); readout();
+  }
+
+  function readout() {
+    let note = '';
+    if (S.F === Infinity) note = '<span class="warn">With μ → ∞ and no gap there is no reluctance left: B and F go to infinity. A real core has finite μ and saturates.</span>';
+    else if (model === 'lin') note = `Core reluctance acts like an extra air gap of l<sub>core</sub>/μ<sub>r</sub> = ${fmt(LC / S.mur * 1000)} mm in series with 2g = ${fmt(2 * S.gmm)} mm.` +
+      (S.B > BS ? ' <span class="warn">B is above what real steel can carry.</span>' : '');
+    else if (model === 'sat') note = S.B > 1.35 ? `<span class="warn">The steel is saturating: ${fmt(100 * S.coreShare, 2)}% of the coil MMF is now used up in the core, so more current adds little force.</span>`
+      : `Below the knee the steel behaves almost like the linear core: ${fmt(100 * S.coreShare, 2)}% of the MMF is used in the core.`;
+    if (S.clipped) note += ' <span class="warn">The current slider has reached 100 A, so the flux could not be held.</span>';
+    $('out').innerHTML =
+      `<div><span class="k">B in the gap</span> <b>${fmt(S.B)} T</b></div>` +
+      `<div><span class="k">λ = N B A</span> <b>${fmt(S.lam)} Wb·t</b></div>` +
+      `<div><span class="k">F = B²A/μ₀</span> <b style="color:${C.warn}">${fmt(S.F / 1000)} kN</b></div>` +
+      `<div><span class="k">holds</span> <b>≈ ${S.F === Infinity ? '∞' : fmt(S.F / G)} kg</b></div>` +
+      (note ? `<div class="full hide-embed">${note}</div>` : '');
+  }
+
+  iG.addEventListener('input', () => changed('g'));
+  iN.addEventListener('input', () => changed('N'));
+  iMur.addEventListener('input', () => changed('mur'));
+  iI.addEventListener('input', () => { iCur = +iI.value; compute('i'); });
+  $('hI').addEventListener('click', () => { hold = 'i'; compute('hold'); });
+  $('hL').addEventListener('click', () => { hold = 'lam'; compute('hold'); });
+  [['mInf', 'inf'], ['mLin', 'lin'], ['mSat', 'sat']].forEach(([id, m]) => $(id).addEventListener('click', () => { model = m; compute('model'); }));
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    const nav = {ArrowRight: 'gotoNextSlide', PageDown: 'gotoNextSlide', ArrowLeft: 'gotoPreviousSlide', PageUp: 'gotoPreviousSlide'}[e.key];
+    try { if (nav && window.parent !== window && window.parent.slideshow) window.parent.slideshow[nav](); } catch (_) {}
+  });
+
+  // ---------- quiz ----------
+  const QUIZ = [
+    ['μ → ∞ core, N = 500, i = 20 A, g = 10 mm. Holding i constant, pull the plate down to g = 20 mm. What happens to the force?',
+     'It drops 4×, from 6.28 kN to 1.57 kN. With constant current F = μ₀N²i²A/(4g²), so F ∝ 1/g².'],
+    ['Still μ → ∞: now close the gap all the way to g = 0. What does the model predict? What is missing from it?',
+     'F → ∞: with no gap, the ideal core has zero reluctance, so any current gives infinite flux. Two things stop this in reality: the core has finite permeability, and steel saturates.'],
+    ['Switch to Linear, μ<sub>r</sub> = 1000, and close the gap to 0. Is the force finite now? Why is it still unrealistic?',
+     'Finite, but huge: B = μ₀Niμ<sub>r</sub>/l<sub>core</sub> ≈ 21 T and F ≈ 7 MN. The core acts like an extra gap of only l/μ<sub>r</sub> = 0.6 mm. No steel can carry 21 T.'],
+    ['Switch to Saturating steel and close the gap to 0 at 20 A. What limits the force now?',
+     'Saturation. B stops near 1.6 T, so F = B²A/μ₀ ≈ 39 kN (about 4 tonnes). Most of the MMF is now used up in the saturated core.'],
+    ['At g = 10 mm and 20 A, compare the three cores. Why are they almost the same? Now raise i to 60 A.',
+     'At 20 A all three give ≈ 6 kN: the 20 mm of air dominates the reluctance and B ≈ 0.6 T is below the knee. At 60 A: μ → ∞ 56.5 kN, linear 53.3 kN, saturating 37.0 kN. Saturation matters once B passes about 1.3 T.'],
+    ['Back to μ → ∞, g = 10 mm, 20 A. Switch to λ constant and close the gap to 5 mm. What happens to the force and the current?',
+     'The force stays at 6.28 kN and the current halves to 10 A. With the flux held, B in the gap is unchanged, and F = B²A/μ₀ depends only on B and the pole area, for any core.'],
+    ['A junkyard magnet holds a car easily once it touches, but can\'t pick one up from 4 cm away. Why?',
+     'At g = 40 mm (20 A) the force is only 0.39 kN, about 40 kg. Because F ∝ 1/g² at constant current, the crane lowers the magnet onto the scrap before switching it on.'],
+    ['In the plunger example the force was ∝ 1/g. Here it is ∝ 1/g². Why the difference?',
+     'In the plunger the gap length stays fixed and the gap area changes as it moves. Here the gap area stays fixed and the gap length itself changes: L ∝ 1/g, so dL/dg ∝ 1/g².'],
+  ];
+  let qi = 0;
+  function showQ() {
+    $('qn').textContent = `(${qi + 1}/${QUIZ.length})`;
+    $('qq').innerHTML = QUIZ[qi][0]; $('qa').innerHTML = QUIZ[qi][1]; $('qa').style.display = 'none';
+    $('qshow').textContent = 'Show answer';
+  }
+  $('qshow').addEventListener('click', () => {
+    const on = $('qa').style.display !== 'block';
+    $('qa').style.display = on ? 'block' : 'none'; $('qshow').textContent = on ? 'Hide answer' : 'Show answer';
+  });
+  $('qnext').addEventListener('click', () => { qi = (qi + 1) % QUIZ.length; showQ(); });
+
+  compute('init'); showQ();
+})();
+</script>
+</body>
+</html>

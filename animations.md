@@ -15,6 +15,8 @@ permalink: /animations/index.html
 * [Coupled Coils & Mutual Inductance](./presentations/interactive/coupled_coils_explorer.html)
 * [AC Excitation in Coupled Coils](./presentations/interactive/ac_excitation_explorer.html)
 * [3-phase Transformers](./presentations/interactive/three_phase_transformer_explorer.html)
+* [Energy Conversion - Plunger](./presentations/interactive/plunger_force_explorer.html)
+* [Energy Conversion - Junkyard Magnet](./presentations/interactive/junkyard_magnet_explorer.html)
 
 ## EE-463 Power Electronics
 

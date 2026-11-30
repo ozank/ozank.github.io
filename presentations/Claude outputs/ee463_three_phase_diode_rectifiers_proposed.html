@@ -3,7 +3,6 @@
   <head>
     <title>EE463 3-Phase Diode Rectifiers — Proposed Changes</title>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-    <base href="../">
     <style type="text/css">
       @import url(https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz);
       @import url(https://fonts.googleapis.com/css?family=Droid+Serif:400,700,400italic);
@@ -71,18 +70,18 @@ class: center, middle
 ### N-Phase Generalized Form
 --
 
-<img src="./images/ee463/n_phase_half_bridge.png" alt="Drawing" style="width: 600px;"/>
+<img src="../images/ee463/n_phase_half_bridge.png" alt="Drawing" style="width: 600px;"/>
 
 ---
 ## 3-Phase Half Wave Rectifier
 
 ## Voltage Waveforms
 
-<img src="./images/ee463/3ph_half_bridge_voltage.png" alt="Drawing" style="width: 600px;"/>
+<img src="../images/ee463/3ph_half_bridge_voltage.png" alt="Drawing" style="width: 600px;"/>
 ---
 ## 3-Phase Half Wave Rectifier
 
-<img src="./images/ee463/3phase_half.png" alt="Drawing" style="width: 400px;"/>
+<img src="../images/ee463/3phase_half.png" alt="Drawing" style="width: 400px;"/>
 
 
 ---
@@ -116,7 +115,7 @@ class: center, middle
 --
 ### Ripple: 163 V pk-pk at 150 Hz (bridge: 75.8 V at 300 Hz)
 
-#### [Try it: half-wave mode](./interactive/three_phase_rectifier_explorer.html?mode=half)
+#### [Try it: half-wave mode](../interactive/three_phase_rectifier_explorer.html?mode=half)
 
 ---
 class: removed
@@ -132,7 +131,7 @@ class: removed
 ## 3-Phase Full Wave (Bridge) Rectifier
 --
 
-<img src="./images/ee463/3ph_full_bridge.png" alt="Drawing" style="width: 700px;"/>
+<img src="../images/ee463/3ph_full_bridge.png" alt="Drawing" style="width: 700px;"/>
 
 ---
 ## 3-Phase Full Wave (Bridge) Rectifier
@@ -140,7 +139,7 @@ class: removed
 ### Ignore Ls and redraw
 --
 
-<img src="./images/ee463/3ph_full_bridge2.png" alt="Drawing" style="width: 500px;"/>
+<img src="../images/ee463/3ph_full_bridge2.png" alt="Drawing" style="width: 500px;"/>
 
 ---
 
@@ -160,13 +159,13 @@ class: removed
 ### Can you draw the voltage and current waveforms?
 --
 
-<img src="./images/ee463/3ph_diode_voltage.png" alt="Drawing" style="width: 800px;"/>
+<img src="../images/ee463/3ph_diode_voltage.png" alt="Drawing" style="width: 800px;"/>
 ---
 ## 3-Phase Full Wave (Bridge) Rectifier
 
 ### Can you draw the voltage and current waveforms?
 
-<img src="./images/ee463/3ph_diode_voltage2.png" alt="Drawing" style="width: 800px;"/>
+<img src="../images/ee463/3ph_diode_voltage2.png" alt="Drawing" style="width: 800px;"/>
 
 ---
 
@@ -195,7 +194,7 @@ class: removed
 ### Output voltage waveforms
 
 
-<img src="./images/ee463/3phase_full.png" alt="Drawing" style="width: 500px;"/>
+<img src="../images/ee463/3phase_full.png" alt="Drawing" style="width: 500px;"/>
 
 ---
 
@@ -204,7 +203,7 @@ class: removed
 ## 3-Phase Full Wave (Bridge) Rectifier
 ### Which diodes conduct? Press Play, or "Next step"
 
-<iframe src="interactive/three_phase_rectifier_explorer.html?embed" width="790" height="560" style="border:0"></iframe>
+<iframe src="../interactive/three_phase_rectifier_explorer.html?embed" width="790" height="560" style="border:0"></iframe>
 
 #### Try it on your phone: [keysan.me/presentations/interactive/three_phase_rectifier_explorer.html](https://keysan.me/presentations/interactive/three_phase_rectifier_explorer.html)
 
@@ -223,7 +222,7 @@ class: removed
 ## What about the current waveforms?
 --
 
-<img src="./images/ee463/3ph_diode_current.png" alt="Drawing" style="width: 800px;"/>
+<img src="../images/ee463/3ph_diode_current.png" alt="Drawing" style="width: 800px;"/>
 ---
 
 .badge.changed[CHANGED #5]
@@ -233,7 +232,7 @@ class: removed
 ### What are the differences wrt single phase?
 --
 
-<img src="./images/ee463/3ph_diode_current2.png" alt="Drawing" style="width: 700px;"/>
+<img src="../images/ee463/3ph_diode_current2.png" alt="Drawing" style="width: 700px;"/>
 
 .deleted[## No 3rd order harmonics!]
 .added[## Only \\(h = 6k \pm 1\\): 5, 7, 11, 13 … with \\(I\_{sh} = I\_{s1}/h\\)]
@@ -281,20 +280,20 @@ class: removed
 
 # Commutation in 3-Phase Rectifiers
 
-<img src="./images/ee463/3ph_full_bridge.png" alt="Drawing" style="width: 700px;"/>
+<img src="../images/ee463/3ph_full_bridge.png" alt="Drawing" style="width: 700px;"/>
 
 ---
 
 # Commutation in 3-Phase Rectifiers
 --
 
-<img src="./images/ee463/3ph_commutation1.png" alt="Drawing" style="width: 700px;"/>
+<img src="../images/ee463/3ph_commutation1.png" alt="Drawing" style="width: 700px;"/>
 
 ---
 # Commutation in 3-Phase Rectifiers
 --
 
-<img src="./images/ee463/3ph_commutation2.png" alt="Drawing" style="width: 800px;"/>
+<img src="../images/ee463/3ph_commutation2.png" alt="Drawing" style="width: 800px;"/>
 
 ---
 
@@ -314,7 +313,7 @@ class: removed
 ### .deleted[[More info](http://www.ehu.eus/electronica-industrial/ElectronicaIndustrial_Automatica/apuntes/overlap1.pdf)]
 
 ### .deleted[[Commutation Simulation](https://www.multisim.com/content/xMSLkaeX6EGfqoLtHJ8xjn/3phase_commutation/), [MultiSim Simulation Examples](https://www.multisim.com/discover/)]
-### .added[[Interactive: 3-phase rectifier with commutation](interactive/three_phase_rectifier_explorer.html?Ls=2&Id=40)]
+### .added[[Interactive: 3-phase rectifier with commutation](../interactive/three_phase_rectifier_explorer.html?Ls=2&Id=40)]
 
 .note[#7: MultiSim Live links redirect to NI's product page (service discontinued). The ehu.eus PDF didn't load; check it in a browser.]
 ---
@@ -338,7 +337,7 @@ class: removed
 
 ## Commutation: see it
 
-<iframe src="interactive/three_phase_rectifier_explorer.html?embed&Ls=2&Id=40&wt=42" width="790" height="560" style="border:0"></iframe>
+<iframe src="../interactive/three_phase_rectifier_explorer.html?embed&Ls=2&Id=40&wt=42" width="790" height="560" style="border:0"></iframe>
 
 ---
 ## You can download this presentation from: [keysan.me/ee463](https://keysan.me/ee463)
