@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Winding Loss &amp; Interleaving Explorer</title>
+<link href="https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2937; --muted:#6b7280; --grid:#e5e7eb; --panel:#f8fafc;
+    --pri:#ea580c; --sec:#16a34a; --mmf:#111827; --ac:#7c3aed; --ok:#047857; --blue:#2563eb; --sat:#dc2626;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:6px 14px 10px}
+  header h1{font-family:'Yanone Kaffeesatz',sans-serif;font-weight:400;font-size:30px;margin:2px 0 0}
+  header p{margin:0 0 4px;color:var(--muted)}
+  body.embed header, body.embed .quiz{display:none}
+  svg{width:100%;height:auto;display:block;user-select:none}
+  svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .vis{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:flex-start}
+  #winbox{flex:1.35 1 440px;min-width:0}
+  #frbox{flex:1 1 300px;min-width:0}
+  .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:12px;color:var(--muted);margin:0 0 4px}
+  .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border-radius:2px}
+  .controls{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:4px}
+  .slider{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0}
+  .slider label{white-space:nowrap;font-weight:600;min-width:128px}
+  .slider input{flex:1;min-width:0;accent-color:#374151}
+  .buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .buttons .lbl{font-size:12px;color:var(--muted);margin-right:-2px}
+  .sep{width:1px;height:22px;background:var(--grid);margin:0 4px}
+  button{font:inherit;font-size:13px;padding:4px 11px;border:1px solid #d1d5db;border-radius:6px;
+    background:#fff;color:var(--fg);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:hover{background:#f3f4f6}
+  button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  button:disabled{opacity:.4;cursor:default}
+  input[type=range]{height:28px;touch-action:pan-y}
+  .explain{margin-top:6px;padding:6px 11px;border-radius:8px;border:1px solid #bfdbfe;background:#eff6ff;min-height:3.2em}
+  .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px;
+    margin-top:6px;background:var(--panel);padding:7px 11px;border-radius:8px;border:1px solid var(--grid)}
+  .readout .k{color:var(--muted)}
+  .warn{color:var(--sat);font-weight:700}
+  .good{color:var(--ok);font-weight:700}
+  .quiz{margin-top:10px;background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:7px 11px}
+  .quiz h3{margin:0 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .quiz .q{font-weight:600}
+  .quiz .a{margin-top:6px;display:none;border-left:3px solid var(--ok);padding:2px 0 2px 10px}
+  .quiz .a .ans{color:var(--ok);font-weight:600}
+  .quiz .row{display:flex;gap:6px;margin-top:6px}
+  .nav{font-size:13px;margin:0 0 2px;color:var(--muted)}
+  .nav a{color:var(--blue);text-decoration:none;margin-right:10px}
+  .nav b{margin-right:10px;color:var(--fg)}
+  body.embed .wrap{padding:0 6px 4px}
+  body.embed #win{max-height:250px} body.embed #fr{max-height:250px}
+  body.embed .legend{margin:0;font-size:11px}
+  body.embed .controls{gap:3px 12px;margin-top:0}
+  body.embed .buttons{gap:4px}
+  body.embed button{font-size:12px;padding:2px 8px}
+  body.embed .slider input{height:22px}
+  body.embed .slider label{font-size:13px;min-width:118px}
+  body.embed .explain{font-size:12.5px;padding:3px 9px;margin-top:3px;min-height:0}
+  body.embed .readout{font-size:12px;margin-top:3px;padding:3px 9px;gap:0 10px;grid-template-columns:repeat(3,1fr)}
+  body.embed .xtra{display:none}
+  body.view-win #frbox{display:none}
+  body.view-fr #winbox{display:none}
+  @media (max-height:500px){header{display:none}}
+  @media (max-width:640px){
+    .wrap{padding:4px 8px 12px}
+    header h1{font-size:26px}
+    .controls{gap:10px;margin-top:8px}
+    .slider{flex:1 1 100%}
+    .slider label{min-width:130px;font-size:15px}
+    input[type=range]{height:36px}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:26px;height:26px}
+    .buttons{width:100%}
+    .buttons button{flex:1;min-height:42px;font-size:15px;padding:6px 4px}
+    .buttons .lbl{width:100%}
+    .sep{display:none}
+    .readout{grid-template-columns:1fr;font-size:13px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Winding Loss &amp; Interleaving Explorer</h1>
+    <div class="nav"><a href="inductor_design_explorer.html">← Inductor design</a><b>Winding losses &amp; interleaving</b></div>
+    <p>Transformer window, primary and secondary with the same number of layers and equal ampere-turns (magnetising current neglected). 1-D field (Dowell): each layer is a foil across the window height. Copper at 100 °C: δ = 75/√f mm. Insulation 0.1 mm between layers.</p>
+  </header>
+
+  <div class="vis">
+    <div id="winbox"><svg id="win" viewBox="0 0 560 330" role="img" aria-label="Winding layers with current density and MMF distribution across the window"></svg></div>
+    <div id="frbox"><svg id="fr" viewBox="0 0 380 330" role="img" aria-label="AC resistance factor versus layer thickness over skin depth"></svg></div>
+  </div>
+  <div class="legend" id="legend"></div>
+
+  <div class="controls">
+    <div class="buttons">
+      <span class="lbl">Arrangement:</span>
+      <button id="aN">No interleaving</button><button id="aS">Sandwich P–S–P</button><button id="aF">Full P–S–P–S</button>
+    </div>
+    <div class="buttons">
+      <span class="lbl">Conductor:</span><button id="cF">Foil</button><button id="cR">Round wire</button>
+      <span class="sep"></span>
+      <span class="lbl">Show J:</span><button id="mI">instantaneous</button><button id="mR">rms</button>
+      <button id="play">▶ Play</button>
+    </div>
+    <div class="slider"><label for="n">layers / winding = <span id="nv"></span></label><input id="n" type="range" min="1" max="6" step="1"></div>
+    <div class="slider"><label for="f">f = <span id="fv"></span></label><input id="f" type="range" min="3.699" max="5.699" step="any"></div>
+    <div class="slider"><label for="h"><span id="hl">h</span> = <span id="hv"></span></label><input id="h" type="range" min="0.05" max="2" step="0.01"></div>
+  </div>
+
+  <div class="explain" id="explain"></div>
+  <div class="readout" id="out"></div>
+
+  <div class="quiz">
+    <h3>Check yourself <span id="qn"></span></h3>
+    <div class="q" id="qq"></div>
+    <div class="a" id="qa"></div>
+    <div class="row buttons"><button id="qshow">Show answer</button><button id="qnext">Next ▶</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const TINS = 0.1, ETA = 0.85, KR = Math.pow(Math.PI / 4, 0.75);
+  const $ = id => document.getElementById(id);
+  const nIn = $('n'), fIn = $('f'), hIn = $('h');
+  const q = new URLSearchParams(location.search);
+  if (q.has('embed')) document.body.classList.add('embed');
+  if (q.get('view') === 'win' || q.get('view') === 'fr') document.body.classList.add('view-' + q.get('view'));
+  let arr = ['none', 'sand', 'full'].includes(q.get('arr')) ? q.get('arr') : 'none';
+  let wire = q.get('wire') === 'round' ? 'round' : 'foil';
+  let mode = q.get('mode') === 'rms' ? 'rms' : 'inst';
+  nIn.value = q.has('n') ? +q.get('n') : 4;
+  fIn.value = Math.log10((q.has('f') ? +q.get('f') : 100) * 1e3);
+  hIn.value = q.has('h') ? +q.get('h') : 0.5;
+  let playing = q.get('play') !== '0', wt = 0, last = null;
+  $('legend').innerHTML = `<span><i style="background:var(--pri)"></i>primary ⊗</span><span><i style="background:var(--sec)"></i>secondary ⊙</span><span><i style="background:#c2410c"></i><i style="background:#1d4ed8"></i>current density J: into / out of page</span><span><i style="background:var(--mmf);height:3px"></i>MMF (low f)</span><span><i style="background:var(--ac);height:3px"></i>MMF amplitude at f</span><span>×n: layer loss / its DC loss</span>`;
+
+  // ---------- complex helpers ----------
+  const C = (r, i = 0) => ({r, i});
+  const add = (a, b) => C(a.r + b.r, a.i + b.i), sc = (a, s) => C(a.r * s, a.i * s);
+  const mul = (a, b) => C(a.r * b.r - a.i * b.i, a.r * b.i + a.i * b.r);
+  const div = (a, b) => { const d = b.r * b.r + b.i * b.i; return C((a.r * b.r + a.i * b.i) / d, (a.i * b.r - a.r * b.i) / d); };
+  const sinh = z => C(Math.sinh(z.r) * Math.cos(z.i), Math.cosh(z.r) * Math.sin(z.i));
+  const cosh = z => C(Math.cosh(z.r) * Math.cos(z.i), Math.sinh(z.r) * Math.sin(z.i));
+  const abs = z => Math.hypot(z.r, z.i);
+
+  // Normalised field inside a layer: u = x/h in [0,1], boundary MMFs Fa, Fb (units of layer ampere-turns)
+  function layerField(Fa, Fb, phi, u) {
+    const k = C(phi, phi), s = sinh(k);
+    const F = div(add(sc(sinh(sc(k, 1 - u)), Fa), sc(sinh(sc(k, u)), Fb)), s);
+    const J = div(mul(k, add(sc(cosh(sc(k, 1 - u)), -Fa), sc(cosh(sc(k, u)), Fb))), s);   // h·dF/dx = J/J_dc
+    return {F, J};
+  }
+  // Modified Bessel functions I0, I1 of complex argument (power series; |z| <= ~40 here)
+  function besselI(n, z) {
+    const h = sc(z, 0.5), h2 = mul(h, h);
+    let t = n === 0 ? C(1) : h, sum = t;
+    for (let m = 1; m < 400; m++) {
+      t = sc(mul(t, h2), 1 / (m * (m + n))); sum = add(sum, t);
+      if (abs(t) < 1e-15 * abs(sum)) break;
+    }
+    return sum;
+  }
+  // Round wire (radius a) carrying I, in the uniform transverse field H0 of the other wires:
+  // J/J_dc = s·(ka/2)·I0(kr)/I1(ka) + 2π·k·a·H0·I1(kr)/I0(ka)·cosθ, with H0 in units of I/a, k = (1+j)/δ
+  let wireCache = null;
+  function wireCells(G) {
+    const key = G + ':' + s.aRel;
+    if (wireCache && wireCache.key === key) return wireCache;
+    const ka = C(s.aRel, s.aRel), I0a = besselI(0, ka), I1a = besselI(1, ka);
+    const cells = [];
+    for (let iy = 0; iy < G; iy++) for (let ix = 0; ix < G; ix++) {
+      const x = -1 + (ix + 0.5) * 2 / G, y = -1 + (iy + 0.5) * 2 / G, rr = Math.hypot(x, y);
+      if (rr > 1 + 0.7 / G) continue;
+      const kr = sc(ka, Math.min(rr, 1));
+      cells.push({x, y, cos: rr > 1e-9 ? x / rr : 0,
+        sk: div(mul(sc(ka, 0.5), besselI(0, kr)), I1a),          // skin term per unit signed current
+        pr: div(mul(sc(ka, 2 * Math.PI), besselI(1, kr)), I0a)}); // proximity term per unit H0·a/I
+    }
+    wireCache = {key, G, cells};
+    return wireCache;
+  }
+  function wireJ(c, sgn, H0) { return add(sc(c.sk, sgn), sc(c.pr, H0 * c.cos)); }
+
+  function dowell(Fa, Fb, p) {
+    if (p < 1e-3) return 1;
+    const d = Math.cosh(2 * p) - Math.cos(2 * p);
+    const G1 = (Math.sinh(2 * p) + Math.sin(2 * p)) / d, G2 = (Math.sinh(p) * Math.cos(p) + Math.cosh(p) * Math.sin(p)) / d;
+    return p * ((Fa * Fa + Fb * Fb) * G1 - 4 * Fa * Fb * G2);
+  }
+  function pattern(a, n) {
+    if (a === 'none') return 'P'.repeat(n) + 'S'.repeat(n);
+    if (a === 'sand') { const k = Math.floor(n / 2); return 'P'.repeat(k) + 'S'.repeat(n) + 'P'.repeat(n - k); }
+    return 'PS'.repeat(n);
+  }
+  function layers(pat) {
+    let F = 0; return [...pat].map(c => { const Fa = F; F += c === 'P' ? 1 : -1; return {c, Fa, Fb: F}; });
+  }
+  function FR(pat, phi) { const L = layers(pat); return L.reduce((s, l) => s + dowell(l.Fa, l.Fb, phi), 0) / L.length; }
+  function leak(pat, h) {            // ∝ ∫F² dx across the window (low frequency)
+    const L = layers(pat); let E = 0;
+    L.forEach((l, i) => { E += h * (l.Fa * l.Fa + l.Fa * l.Fb + l.Fb * l.Fb) / 3; if (i < L.length - 1) E += TINS * l.Fb * l.Fb; });
+    return E;
+  }
+
+  let s = {};
+  function compute() {
+    const n = +nIn.value, f = Math.pow(10, +fIn.value), h = +hIn.value;
+    if (n === 1 && arr === 'sand') arr = 'none';
+    const delta = 75 / Math.sqrt(f);               // mm
+    const heq = wire === 'foil' ? h : KR * Math.sqrt(ETA) * h;   // Dowell equivalent layer for round wire
+    const phi = heq / delta;
+    const pat = pattern(arr, n), L = layers(pat);
+    L.forEach(l => l.k = dowell(l.Fa, l.Fb, phi));
+    const fr = {}; for (const a of ['none', 'sand', 'full']) fr[a] = n === 1 && a === 'sand' ? NaN : FR(pattern(a, n), phi);
+    const lk = {}; for (const a of ['none', 'sand', 'full']) lk[a] = leak(pattern(a, n), heq);
+    // R_ac relative to a layer 1δ thick (same n, same arrangement): R ∝ F_R/φ
+    const rRel = fr[arr] / phi / (FR(pat, 1) / 1);
+    // optimum φ for this arrangement (min F_R/φ)
+    let best = {phi: 0, r: Infinity};
+    for (let e = -1.5; e <= 1.2; e += 0.005) { const p = Math.pow(10, e), r = FR(pat, p) / p; if (r < best.r) best = {phi: p, r}; }
+    // precompute J profiles
+    const NS = 28;
+    L.forEach(l => { l.prof = []; for (let j = 0; j < NS; j++) l.prof.push(layerField(l.Fa, l.Fb, phi, (j + 0.5) / NS)); });
+    let Jmax = 1e-9; L.forEach(l => l.prof.forEach(p => Jmax = Math.max(Jmax, abs(p.J))));
+    const aRel = Math.min(30, h / 2 / delta);   // wire radius / δ
+    // uniform field at a wire = mean of the layer's boundary fields; pitch p = d/η → H in units of I/a: (Fa+Fb)/2 · η/2
+    L.forEach(l => { l.H0 = (l.Fa + l.Fb) / 2 * ETA / 2; l.sgn = l.c === 'P' ? 1 : -1; });
+    s = {n, f, h, heq, delta, phi, pat, L, fr, lk, rRel, best, Jmax, NS, aRel};
+    ui(); drawFR(); drawWin();
+  }
+
+  const fmtF = f => f >= 1e6 ? (f / 1e6).toFixed(2) + ' MHz' : (f / 1e3).toFixed(f < 1e5 ? 1 : 0) + ' kHz';
+  function ui() {
+    const {n, f, h, delta, phi, fr, lk, L, rRel, best} = s;
+    $('nv').textContent = n; $('fv').textContent = fmtF(f);
+    $('hl').innerHTML = wire === 'foil' ? 'foil h' : 'wire Ø d'; $('hv').textContent = h.toFixed(2) + ' mm';
+    $('aN').classList.toggle('on', arr === 'none'); $('aS').classList.toggle('on', arr === 'sand'); $('aF').classList.toggle('on', arr === 'full');
+    $('aS').disabled = n === 1;
+    $('cF').classList.toggle('on', wire === 'foil'); $('cR').classList.toggle('on', wire === 'round');
+    $('mI').classList.toggle('on', mode === 'inst'); $('mR').classList.toggle('on', mode === 'rms');
+    $('play').textContent = playing ? '❚❚ Pause' : '▶ Play';
+    const worst = L.reduce((a, b) => b.k > a.k ? b : a);
+    const mmax = Math.max(...L.map(l => Math.max(Math.abs(l.Fa), Math.abs(l.Fb))));
+    const nm = {none: 'no interleaving', sand: 'sandwich', full: 'full interleaving'};
+    $('out').innerHTML = `
+      <div><span class="k">skin depth δ = 75/√f =</span> ${(delta).toFixed(3)} mm</div>
+      <div><span class="k">φ = ${wire === 'foil' ? 'h/δ' : '(π/4)<sup>3/4</sup>√η·d/δ'} =</span> <b>${phi.toFixed(2)}</b></div>
+      <div><span class="k">peak MMF in window =</span> ${mmax}·(N<sub>layer</sub>i)</div>
+      <div><span class="k">F<sub>R</sub> = R<sub>ac</sub>/R<sub>dc</sub> (${nm[arr]}) =</span> <b class="${fr[arr] > 3 ? 'warn' : fr[arr] < 1.5 ? 'good' : ''}">${fr[arr].toFixed(2)}</b></div>
+      <div class="xtra"><span class="k">F<sub>R</sub>: none / sandwich / full =</span> ${fr.none.toFixed(1)} / ${isNaN(fr.sand) ? '–' : fr.sand.toFixed(1)} / ${fr.full.toFixed(2)}</div>
+      <div><span class="k">leakage energy vs. no interleaving =</span> ${(lk[arr] / lk.none * 100).toFixed(0)} %</div>
+      <div><span class="k">worst layer${L.filter(l => l.k > worst.k * 0.999).length > 1 ? 's' : ''}:</span> MMF ${Math.abs(worst.Fa)}↔${Math.abs(worst.Fb)}, loss ×${worst.k.toFixed(1)}</div>
+      <div class="xtra"><span class="k">R<sub>ac</sub> vs. a 1δ-thick layer =</span> ${rRel.toFixed(2)}×</div>
+      <div class="xtra"><span class="k">lowest R<sub>ac</sub> at φ ≈</span> ${best.phi.toFixed(2)} (${wire === 'foil' ? 'h' : 'd'} ≈ ${(best.phi * delta / (wire === 'foil' ? 1 : KR * Math.sqrt(ETA))).toFixed(2)} mm)</div>`;
+    let msg;
+    if (phi < 0.5) msg = `Layers are thin compared with δ (φ = ${phi.toFixed(2)}), so the current stays almost uniform and F<sub>R</sub> ≈ ${fr[arr].toFixed(2)}. Here interleaving mainly helps the <b>leakage inductance</b> (${(lk[arr] / lk.none * 100).toFixed(0)} % of the non-interleaved value).`;
+    else if (arr === 'none') msg = `Without interleaving the MMF builds up to ${mmax} layers' worth next to the other winding. Layer m (MMF m−1 → m) has loss ≈ (2m²−2m+1)·φ × its DC loss when φ ≫ 1: the layers next to the other winding carry ×${worst.k.toFixed(1)}. Current crowds on the surface facing the other winding${phi > 1.5 ? ', and part of the layer carries current in the <b>opposite</b> direction (blue inside orange)' : ''}.`;
+    else if (arr === 'sand') msg = `Splitting the primary in two halves the peak MMF (${mmax} instead of ${n}). F<sub>R</sub> falls from ${fr.none.toFixed(1)} to ${fr.sand.toFixed(1)}, and leakage to ${(lk.sand / lk.none * 100).toFixed(0)} %.`;
+    else msg = `Every layer sits between zero and one layer of MMF, so each layer behaves like layer 1: F<sub>R</sub> = ${fr.full.toFixed(2)} vs ${fr.none.toFixed(1)} without interleaving. The cost: more terminations, insulation and inter-winding capacitance.`;
+    if (phi > 1 && s.rRel > 1.2 && arr !== 'full') msg += ` A thinner conductor (φ ≈ ${best.phi.toFixed(2)}) gives a <b>lower</b> R<sub>ac</sub> here, even though R<sub>dc</sub> rises.`;
+    if (wire === 'round') msg += ` <i>Round wire: J inside each wire is the exact 2-D solution (own current + uniform field of the other layers); F<sub>R</sub> uses Dowell's equivalent foil.</i>`;
+    $('explain').innerHTML = msg;
+  }
+
+  // ---------- F_R vs φ ----------
+  function drawFR() {
+    const {n, phi} = s;
+    const X0 = 46, X1 = 368, Y0 = 18, Y1 = 280, lx0 = -1, lx1 = 1, ly0 = 0, ly1 = 3;
+    const xs = p => X0 + (Math.log10(p) - lx0) / (lx1 - lx0) * (X1 - X0);
+    const ys = v => Y1 - (Math.min(ly1 + 0.05, Math.log10(Math.max(v, 1))) - ly0) / (ly1 - ly0) * (Y1 - Y0);
+    let h = '';
+    for (let e = ly0; e <= ly1; e++) h += `<line x1="${X0}" y1="${ys(10 ** e)}" x2="${X1}" y2="${ys(10 ** e)}" stroke="var(--grid)"/><text x="${X0 - 5}" y="${ys(10 ** e) + 4}" font-size="11" fill="var(--muted)" text-anchor="end">${10 ** e}</text>`;
+    for (const p of [0.1, 0.2, 0.5, 1, 2, 5, 10]) h += `<line x1="${xs(p)}" y1="${Y0}" x2="${xs(p)}" y2="${Y1}" stroke="var(--grid)"/><text x="${xs(p)}" y="${Y1 + 15}" font-size="11" fill="var(--muted)" text-anchor="middle">${p}</text>`;
+    h += `<text x="${(X0 + X1) / 2}" y="${Y1 + 32}" font-size="12" fill="var(--muted)" text-anchor="middle">φ = h/δ</text>`;
+    h += `<text x="12" y="${(Y0 + Y1) / 2}" font-size="12" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 12 ${(Y0 + Y1) / 2})">F<tspan dy="3" font-size="75%">R</tspan><tspan dy="-3"> = R</tspan><tspan dy="3" font-size="75%">ac</tspan><tspan dy="-3">/R</tspan><tspan dy="3" font-size="75%">dc</tspan></text>`;
+    const col = {none: 'var(--sat)', sand: 'var(--blue)', full: 'var(--ok)'}, lab = {none: 'none', sand: 'sandwich', full: 'full'};
+    for (const a of ['none', 'sand', 'full']) {
+      if (n === 1 && a === 'sand') continue;
+      const pat = pattern(a, n), pts = [];
+      for (let e = lx0; e <= lx1 + 1e-9; e += 0.02) { const p = 10 ** e; pts.push(xs(p).toFixed(1) + ',' + ys(FR(pat, p)).toFixed(1)); }
+      h += `<polyline points="${pts.join(' ')}" fill="none" stroke="${col[a]}" stroke-width="${a === arr ? 3 : 1.5}" opacity="${a === arr ? 1 : 0.55}"/>`;
+      const pe = 10 ** ({none: 0.45, sand: 0.6, full: 0.82}[a]), v = FR(pat, pe);
+      if (v < 900) h += `<text x="${xs(pe) - 6}" y="${ys(v) - 6}" font-size="11" fill="${col[a]}" text-anchor="end" font-weight="${a === arr ? 700 : 400}">${lab[a]}</text>`;
+    }
+    if (phi >= 0.1 && phi <= 10) {
+      const v = FR(s.pat, phi);
+      h += `<line x1="${xs(phi)}" y1="${Y0}" x2="${xs(phi)}" y2="${Y1}" stroke="var(--fg)" stroke-dasharray="4 3"/>`;
+      h += `<circle cx="${xs(phi)}" cy="${ys(v)}" r="5" fill="${col[arr]}" stroke="#fff" stroke-width="1.5"/>`;
+      h += `<text x="${Math.min(X1 - 4, xs(phi) + 7)}" y="${Math.max(Y0 + 12, ys(v) - 8)}" font-size="12" font-weight="700" text-anchor="${xs(phi) > X1 - 70 ? 'end' : 'start'}">${v.toFixed(v < 10 ? 2 : 0)}</text>`;
+    }
+    h += `<text x="${X0 + 6}" y="${Y0 + 12}" font-size="11" fill="var(--muted)">${n} layer${n > 1 ? 's' : ''} per winding</text>`;
+    $('fr').innerHTML = h;
+  }
+
+  // ---------- window + MMF ----------
+  function jColor(v) {          // v in [-1,1]: + into page (orange), − out of page (blue)
+    const a = Math.min(1, Math.abs(v));
+    const [r, g, b] = v >= 0 ? [194, 65, 12] : [29, 78, 216];
+    return `rgb(${Math.round(255 - (255 - r) * a)},${Math.round(255 - (255 - g) * a)},${Math.round(255 - (255 - b) * a)})`;
+  }
+  function drawWin() {
+    const {L, heq, h, NS, Jmax} = s;
+    const X0 = 40, X1 = 548, WT = 34, WB = 140, M0 = 296, MT = 168;
+    const cw = Math.cos(wt), sw = Math.sin(wt);
+    const dw = wire === 'round' ? h : heq;
+    const tot = L.length * dw + (L.length + 1) * TINS, k = (X1 - X0) / tot;
+    const lw = dw * k, gw = TINS * k;
+    let wc = null, JmaxW = 1e-9, defs = '';
+    const rW = lw / 2 - 0.5, cntW = Math.max(1, Math.floor((WB - WT) / (2 * rW / ETA)));
+    if (wire === 'round') {
+      wc = wireCells(Math.max(6, Math.min(18, Math.round(rW / 1.6))));
+      L.forEach(l => wc.cells.forEach(c => JmaxW = Math.max(JmaxW, abs(wireJ(c, l.sgn, l.H0)))));
+      const cs = 2 / wc.G + 0.02;
+      L.forEach((l, i) => {
+        let g = `<symbol id="wl${i}" viewBox="-1 -1 2 2"><clipPath id="wc${i}"><circle r="1"/></clipPath><g clip-path="url(#wc${i})">`;
+        wc.cells.forEach(c => {
+          const J = wireJ(c, l.sgn, l.H0);
+          const v = mode === 'rms' ? l.sgn * abs(J) / JmaxW : (J.r * cw - J.i * sw) / JmaxW;
+          g += `<rect x="${(c.x - 1 / wc.G).toFixed(3)}" y="${(c.y - 1 / wc.G).toFixed(3)}" width="${cs.toFixed(3)}" height="${cs.toFixed(3)}" fill="${jColor(v)}"/>`;
+        });
+        defs += g + `</g><circle r="0.985" fill="none" stroke="${l.c === 'P' ? '#ea580c' : '#16a34a'}" stroke-width="0.04"/></symbol>`;
+      });
+    }
+    const mmax = Math.max(1, ...L.map(l => Math.max(Math.abs(l.Fa), Math.abs(l.Fb))));
+    const mmin = Math.min(0, ...L.map(l => Math.min(l.Fa, l.Fb)));
+    const ys = F => M0 - (F - mmin) / (mmax - mmin) * (M0 - MT);
+    let o = '';
+    o += `<rect x="${X0 - 6}" y="${WT - 6}" width="${X1 - X0 + 12}" height="${WB - WT + 12}" fill="none" stroke="#94a3b8" stroke-width="5"/>`;
+    o += `<text x="${X0 - 10}" y="${(WT + WB) / 2 + 4}" font-size="11" fill="var(--muted)" text-anchor="end" transform="rotate(-90 ${X0 - 14} ${(WT + WB) / 2})">core leg</text>`;
+    L.forEach((l, i) => {
+      const x = X0 + gw + i * (lw + gw), sw2 = lw / NS;
+      for (let j = 0; j < NS && wire === 'foil'; j++) {
+        const J = l.prof[j].J, v = mode === 'rms' ? (l.c === 'P' ? 1 : -1) * abs(J) / Jmax : (J.r * cw - J.i * sw) / Jmax;
+        o += `<rect x="${(x + j * sw2).toFixed(2)}" y="${WT}" width="${(sw2 + 0.3).toFixed(2)}" height="${WB - WT}" fill="${jColor(v)}"/>`;
+      }
+      if (wire === 'foil') o += `<rect x="${x}" y="${WT}" width="${lw}" height="${WB - WT}" fill="none" stroke="${l.c === 'P' ? 'var(--pri)' : 'var(--sec)'}" stroke-width="2"/>`;
+      else {
+        const py = (WB - WT) / cntW;
+        for (let m = 0; m < cntW; m++) o += `<use href="#wl${i}" x="${(x + lw / 2 - rW).toFixed(2)}" y="${(WT + py * (m + 0.5) - rW).toFixed(2)}" width="${(2 * rW).toFixed(2)}" height="${(2 * rW).toFixed(2)}"/>`;
+      }
+      const cx = x + lw / 2;
+      o += `<text x="${cx}" y="${WT - 10}" font-size="${lw > 26 ? 12 : 10}" text-anchor="middle" fill="${l.c === 'P' ? 'var(--pri)' : 'var(--sec)'}" font-weight="700">${l.c}${lw > 26 ? (l.c === 'P' ? ' ⊗' : ' ⊙') : ''}</text>`;
+      o += `<text x="${cx}" y="${WB + 16}" font-size="${lw > 30 ? 11.5 : 9.5}" text-anchor="middle" fill="${l.k > 3 ? 'var(--sat)' : 'var(--muted)'}" font-weight="${l.k > 3 ? 700 : 400}">×${l.k < 10 ? l.k.toFixed(1) : l.k.toFixed(0)}</text>`;
+      o += `<line x1="${x}" y1="${WB + 22}" x2="${x}" y2="${M0}" stroke="var(--grid)" stroke-dasharray="2 3"/><line x1="${x + lw}" y1="${WB + 22}" x2="${x + lw}" y2="${M0}" stroke="var(--grid)" stroke-dasharray="2 3"/>`;
+    });
+    // MMF axes
+    for (let F = Math.ceil(mmin); F <= mmax; F++) o += `<line x1="${X0}" y1="${ys(F)}" x2="${X1}" y2="${ys(F)}" stroke="${F === 0 ? 'var(--muted)' : 'var(--grid)'}"/><text x="${X0 - 4}" y="${ys(F) + 4}" font-size="10" fill="var(--muted)" text-anchor="end">${F}</text>`;
+    o += `<text x="${X0 - 26}" y="${(MT + M0) / 2}" font-size="11" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 ${X0 - 26} ${(MT + M0) / 2})">MMF / (N<tspan dy="3" font-size="75%">layer</tspan><tspan dy="-3">i)</tspan></text>`;
+    // low-frequency MMF and AC amplitude
+    const lf = [[X0, ys(0)]], ac = [];
+    L.forEach((l, i) => {
+      const x = X0 + gw + i * (lw + gw);
+      lf.push([x, ys(l.Fa)], [x + lw, ys(l.Fb)]);
+      const sg = u => { const v = l.Fa + (l.Fb - l.Fa) * u; return v !== 0 ? Math.sign(v) : Math.sign(l.Fa + l.Fb) || 1; };
+      const seg = [[x, ys(l.Fa)]];
+      l.prof.forEach((p, j) => { const u = (j + 0.5) / NS; seg.push([x + u * lw, ys(sg(u) * abs(p.F))]); });
+      seg.push([x + lw, ys(l.Fb)]);
+      ac.push(seg);
+    });
+    lf.push([X1, ys(0)]);
+    const pl = (p, c, w, d = '') => `<polyline points="${p.map(a => a[0].toFixed(1) + ',' + a[1].toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}"${d ? ` stroke-dasharray="${d}"` : ''}/>`;
+    if (s.phi > 0.3) ac.forEach(seg => o += pl(seg, 'var(--ac)', 1.6, '4 2'));
+    o += pl(lf, 'var(--mmf)', 2.2);
+    $('win').innerHTML = (defs ? `<defs>${defs}</defs>` : '') + o;
+  }
+
+  function frame(t) {
+    if (last != null && playing && mode === 'inst') { wt = (wt + (t - last) / 1000 * 2.2) % (2 * Math.PI); drawWin(); }
+    last = t; requestAnimationFrame(frame);
+  }
+
+  // ---------- events ----------
+  [nIn, fIn, hIn].forEach(el => el.addEventListener('input', compute));
+  $('aN').onclick = () => { arr = 'none'; compute(); };
+  $('aS').onclick = () => { arr = 'sand'; compute(); };
+  $('aF').onclick = () => { arr = 'full'; compute(); };
+  $('cF').onclick = () => { wire = 'foil'; compute(); };
+  $('cR').onclick = () => { wire = 'round'; compute(); };
+  $('mI').onclick = () => { mode = 'inst'; compute(); };
+  $('mR').onclick = () => { mode = 'rms'; compute(); };
+  $('play').onclick = () => { playing = !playing; ui(); };
+
+  const QZ = [
+    ['No interleaving, 4 layers, φ ≈ 2. Which layer has the highest loss, and roughly how many times its DC loss?',
+     'The layer next to the other winding (MMF 3→4). Its loss is φ[(m²+(m−1)²)G<sub>1</sub> − 4m(m−1)G<sub>2</sub>] with m = 4, about ×41 at φ = 2. The innermost layer (0→1) is only ×2: it sees the field on one side only.'],
+    ['Switch to <b>Full</b> interleaving. Why does F<sub>R</sub> drop so much, even though the layers are just as thick?',
+     'The MMF never exceeds one layer\'s ampere-turns. Each layer has zero field on one face and one layer of MMF on the other, so every layer behaves like layer 1 of a simple winding. The proximity term 4m(m−1)G<sub>2</sub> disappears.'],
+    ['Set no interleaving, 4 layers, 100 kHz, foil h = 0.5 mm. Does a thicker foil (lower R<sub>dc</sub>) lower the AC resistance?',
+     'No. Above the optimum (φ ≈ 0.66 here) the extra proximity loss grows faster than R<sub>dc</sub> falls, so R<sub>ac</sub> rises. A thinner foil (≈ 0.16 mm) gives lower R<sub>ac</sub>. The more layers you have, the thinner the optimum.'],
+    ['Look at the MMF plot in the <b>Sandwich</b> case. What happens to the leakage inductance compared with no interleaving, and why?',
+     'Leakage energy ∝ ∫H² dV over the window. Halving the peak MMF cuts the H² area to about ¼ (shown as a %). Lower leakage means less ringing and snubber loss in a flyback or forward converter. In an LLC tank you may <i>want</i> leakage, so interleaving is not always better.'],
+    ['Change f from 100 kHz to 400 kHz with the same foil. What happens to φ?',
+     'δ ∝ 1/√f, so δ halves and φ doubles. With several layers, F<sub>R</sub> rises much faster than φ (up to ∝ m²φ). This is why high-frequency magnetics use thin foil, Litz wire or planar PCB windings with interleaving.'],
+    ['Switch to <b>Round wire</b>. Why is Litz wire (many thin, insulated, twisted strands) effective, given that it creates many more "layers"?',
+     'Each strand is much thinner than δ, so φ per strand is small (≪ 1) and F<sub>R</sub> stays close to 1 despite many layers. The twisting puts every strand in every position, so they share current equally. If the strands are too thick for the frequency, Litz loses its benefit because of the many layers.'],
+  ];
+  let qi = 0;
+  function showQ() { $('qn').textContent = `(${qi + 1}/${QZ.length})`; $('qq').innerHTML = QZ[qi][0]; $('qa').innerHTML = '<span class="ans">Answer: </span>' + QZ[qi][1]; $('qa').style.display = 'none'; }
+  $('qshow').onclick = () => $('qa').style.display = 'block';
+  $('qnext').onclick = () => { qi = (qi + 1) % QZ.length; showQ(); };
+  showQ();
+
+  compute();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

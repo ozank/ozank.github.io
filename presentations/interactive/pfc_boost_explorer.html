@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boost PFC Explorer</title>
+<link href="https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2937; --muted:#6b7280; --grid:#e5e7eb; --panel:#f8fafc;
+    --vs:#6b7280; --is:#dc2626; --il:#ea580c; --ref:#111827; --vo:#be185d; --sw:#2563eb; --bd:#16a34a; --cap:#7c3aed; --load:#374151;
+    --idle:#cbd5e1; --ok:#047857; --bad:#dc2626;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:6px 14px 10px}
+  header h1{font-family:'Yanone Kaffeesatz',sans-serif;font-weight:400;font-size:30px;margin:2px 0 0}
+  header p{margin:0 0 4px;color:var(--muted)}
+  body.embed header, body.embed .quiz{display:none}
+  svg{width:100%;height:auto;display:block;user-select:none}
+  svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .vis{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:flex-start}
+  .vis > div{flex:1 1 400px;min-width:0}
+  #cktbox{flex:1.15 1 400px}
+  .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:12px;color:var(--muted);margin:0 0 4px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+  .controls{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:4px}
+  .slider{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0}
+  .slider label{white-space:nowrap;font-weight:600;min-width:108px}
+  .slider input{flex:1;min-width:0;accent-color:#374151}
+  .buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .buttons .lbl{font-size:12px;color:var(--muted);margin-right:-2px}
+  .sep{width:1px;height:22px;background:var(--grid);margin:0 4px}
+  button{font:inherit;font-size:13px;padding:4px 11px;border:1px solid #d1d5db;border-radius:6px;
+    background:#fff;color:var(--fg);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:hover{background:#f3f4f6}
+  button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  input[type=range]{height:28px;touch-action:pan-y}
+  .hide{display:none!important}
+  .explain{margin-top:6px;padding:6px 11px;border-radius:8px;border:1px solid #bfdbfe;background:#eff6ff;min-height:3.2em}
+  .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px;
+    margin-top:6px;background:var(--panel);padding:7px 11px;border-radius:8px;border:1px solid var(--grid)}
+  .readout .k{color:var(--muted)}
+  .badge{display:inline-block;padding:0 7px;border-radius:9px;color:#fff;font-weight:700;font-size:12px}
+  .quiz{margin-top:10px;background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:7px 11px}
+  .quiz h3{margin:0 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .quiz .q{font-weight:600}
+  .quiz .a{margin-top:6px;display:none;border-left:3px solid var(--ok);padding:2px 0 2px 10px}
+  .quiz .a .ans{color:var(--ok);font-weight:600}
+  .quiz .a .sec{margin-top:5px}
+  .quiz .a .hd{font-weight:700;color:var(--sw)}
+  .quiz .a button{margin-top:7px}
+  .quiz .row{display:flex;gap:6px;margin-top:6px}
+  .nav{font-size:13px;margin:0 0 2px;color:var(--muted)}
+  .nav a{color:var(--sw);text-decoration:none;margin-right:10px}
+  .nav b{margin-right:10px;color:var(--fg)}
+  body.embed .wrap{padding:0 6px 4px;display:flex;flex-direction:column}
+  body.embed .vis > div{flex:1 1 340px}
+  body.embed .controls{gap:3px 12px;margin-top:0}
+  body.embed .buttons{gap:4px}
+  body.embed button{font-size:12px;padding:2px 8px}
+  body.embed .slider input{height:22px}
+  body.embed .slider label{font-size:13px;min-width:100px}
+  body.embed .explain{font-size:12.5px;padding:3px 9px;margin-top:3px}
+  body.embed .readout{font-size:12px;margin-top:3px;padding:3px 9px;gap:0 10px;grid-template-columns:repeat(3,1fr)}
+  body.embed .vis{order:1} body.embed .legend{order:2} body.embed .controls{order:3}
+  body.embed .explain{order:4} body.embed #wf{order:5} body.embed .readout{order:6}
+  body.view-ckt #wf{display:none}
+  body.view-wf .vis{display:none}
+  body.embed.view-wf .readout{display:none}
+  @media (max-height:500px){header{display:none}}
+  @media (max-width:640px){
+    .wrap{padding:4px 8px 12px}
+    header h1{font-size:26px}
+    .controls{gap:10px;margin-top:8px}
+    .slider{flex:1 1 100%}
+    .slider label{min-width:118px;font-size:15px}
+    input[type=range]{height:36px}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:26px;height:26px}
+    .buttons{width:100%}
+    .buttons button{flex:1;min-height:42px;font-size:15px;padding:6px 4px}
+    .buttons .lbl{width:100%}
+    .sep{display:none}
+    .readout{grid-template-columns:1fr;font-size:13px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Boost PFC Explorer</h1>
+    <div class="nav"><a href="full_bridge_pwm_explorer.html">Full-bridge PWM</a><a href="isolated_bridge_converter_explorer.html">Isolated bridge converters</a><b>Boost PFC</b></div>
+    <p>230 V<sub>rms</sub>, 50 Hz mains, ideal components. Without PFC: diode bridge + 470 µF (line inductance 2 mH). Boost PFC: V<sub>o</sub> = 400 V, C = 220 µF, ideal average-current control. The switching frequency is kept low here so that the ripple is visible (real PFC stages switch at 50–150 kHz).</p>
+  </header>
+
+  <div class="vis">
+    <div id="cktbox"><svg id="ckt" viewBox="0 0 590 236" role="img" aria-label="Rectifier and boost PFC circuit with animated average currents"></svg></div>
+    <div id="auxbox"><svg id="aux" viewBox="0 0 560 300" role="img" aria-label="Zoom on the inductor current and harmonic spectrum of the line current"></svg></div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <svg id="wf" role="img" aria-label="Line voltage and current, inductor current and output voltage over one line cycle"><g id="wfs"></g><g id="wfc"></g></svg>
+
+  <div class="controls">
+    <div class="buttons">
+      <span class="lbl">Circuit:</span><button id="mN">No PFC</button><button id="mC">Boost PFC: CCM</button><button id="mR">Boost PFC: CrM</button>
+      <span class="sep"></span>
+      <button id="play">▶ Play</button><button id="slow">Slow</button>
+    </div>
+    <div class="slider"><label for="P">P<sub>o</sub> = <span id="Pv"></span></label><input id="P" type="range" min="50" max="1000" step="10"></div>
+    <div class="slider" id="Lrow"><label for="L">L = <span id="Lv"></span></label><input id="L" type="range" min="0.5" max="5" step="0.1"></div>
+    <div class="slider" id="Frow"><label for="F">f<sub>s</sub> = <span id="Fv"></span></label><input id="F" type="range" min="2" max="30" step="1"></div>
+    <div class="slider"><label for="tc">t = <span id="tcv"></span></label><input id="tc" type="range" min="0" max="0.9999" step="0.0005"></div>
+  </div>
+
+  <div class="explain" id="explain"></div>
+  <div class="readout" id="out"></div>
+
+  <div class="quiz">
+    <h3>Check yourself <span id="qn"></span></h3>
+    <div class="q" id="qq"></div>
+    <div class="a" id="qa"></div>
+    <div class="row buttons"><button id="qshow">Show answer</button><button id="qnext">Next ▶</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const VRMS = 230, VPK = VRMS * Math.SQRT2, F1 = 50, T1 = 1 / F1, VO = 400, CO = 220e-6, CN = 470e-6, LS = 2e-3;
+  const N = 20000, DT = T1 / N;          // 1 µs samples over one line cycle
+  const NORM = 8, SLOW = 24;
+  const $ = id => document.getElementById(id);
+  const ckt = $('ckt'), aux = $('aux'), wf = $('wf'), wfs = $('wfs'), wfc = $('wfc');
+  const PIn = $('P'), LIn = $('L'), FIn = $('F'), tcIn = $('tc');
+  const q = new URLSearchParams(location.search);
+  if (q.has('embed')) document.body.classList.add('embed');
+  if (q.get('view') === 'ckt' || q.get('view') === 'wf') document.body.classList.add('view-' + q.get('view'));
+  let mode = {none: 'N', ccm: 'C', crm: 'R'}[q.get('mode')] || 'N';
+  PIn.value = q.has('P') ? +q.get('P') : 300; LIn.value = q.has('L') ? +q.get('L') : 3; FIn.value = q.has('fs') ? +q.get('fs') : 20; tcIn.value = 0.1;
+  let playing = q.get('play') !== '0', slow = false, last = null, dirty = true;
+
+  const f0 = v => v.toFixed(0), f1 = v => v.toFixed(1), f2 = v => v.toFixed(2), f3 = v => v.toFixed(3);
+  const sb = (b, s, rest = '') => `${b}<tspan dy="3" font-size="75%">${s}</tspan><tspan dy="-3">${rest}</tspan>`;
+  const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-size="${o.fs || 13}" fill="${o.c || 'var(--fg)'}" text-anchor="${o.a || 'start'}" font-weight="${o.w || 400}">${t}</text>`;
+  const line = (x1, y1, x2, y2, c, w = 1, d = '', op) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"${d ? ` stroke-dasharray="${d}"` : ''}${op != null ? ` opacity="${op}"` : ''}/>`;
+  const poly = (pts, c, w = 2, d = '') => `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"${d ? ` stroke-dasharray="${d}"` : ''}/>`;
+  const nice = v => { const e = Math.pow(10, Math.floor(Math.log10(v))), m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const vs = k => VPK * Math.sin(2 * Math.PI * k / N);
+
+  // IEC 61000-3-2 limits (rms A): Class D in mA/W for 75 W < P <= 600 W, Class A above
+  function limit(h, P) {
+    if (P <= 600) { const m = {3: 3.4, 5: 1.9, 7: 1.0, 9: 0.5, 11: 0.35}[h] || 3.85 / h; return m * P / 1000; }
+    return {3: 2.3, 5: 1.14, 7: 0.77, 9: 0.4, 11: 0.33, 13: 0.21}[h] || 0.15 * 15 / h;
+  }
+
+  // ---------- analysis ----------
+  let s = {};
+  function compute() {
+    const P = +PIn.value, L = +LIn.value * 1e-3, fs = +FIn.value * 1e3;
+    const IS = new Float32Array(N), IL = new Float32Array(N), IA = new Float32Array(N), VC = new Float32Array(N), SW = new Uint8Array(N);
+    let extra = {};
+    if (mode === 'N') {
+      // diode bridge + C with line inductance, constant-power load; integrate to steady state
+      let i = 0, vc = 0.9 * VPK; const dt = DT;
+      for (let cyc = 0; cyc < 40; cyc++) for (let k = 0; k < N; k++) {
+        const v = vs(k), av = Math.abs(v);
+        if (i > 0 || av > vc) { i += (av - vc) / LS * dt; if (i < 0) i = 0; }
+        vc += (i - P / vc) / CN * dt;
+        if (cyc === 39) { IL[k] = i; IS[k] = v >= 0 ? i : -i; IA[k] = i; VC[k] = vc; }
+      }
+    } else {
+      const Ipk = 2 * P / VPK;
+      // output voltage: input power P(1 - cos 2wt) charges C, load takes P → 100 Hz ripple
+      for (let k = 0; k < N; k++) { const th = 2 * Math.PI * k / N; VC[k] = VO - P / (2 * 2 * Math.PI * F1 * CO * VO) * Math.sin(2 * th); }
+      if (mode === 'C') {
+        const Ts = 1 / fs; let dcm = 0;
+        for (let k = 0; k < N; k++) {
+          const t = k * DT, av = Math.abs(vs(k)), iref = Ipk * Math.abs(Math.sin(2 * Math.PI * k / N));
+          const D = clamp(1 - av / VO, 0, 1), dI = av * D * Ts / L;
+          const ph = (t / Ts) % 1;      // switch on for the first D of each period, current starts at its valley
+          const on = ph < D;
+          const w = on ? -dI / 2 + dI * ph / Math.max(D, 1e-9) : dI / 2 - dI * (ph - D) / Math.max(1 - D, 1e-9);
+          const il = Math.max(0, iref + w);
+          if (iref < dI / 2) dcm++;
+          IL[k] = il; IA[k] = iref; IS[k] = vs(k) >= 0 ? iref : -iref; SW[k] = on ? 1 : 0;
+        }
+        extra = {Ts, dcmFrac: dcm / N, dIpk: VPK * (1 - VPK / VO) * Ts / L, dImax: (() => { let m = 0; for (let k = 0; k < N / 2; k += 10) { const av = Math.abs(vs(k)); m = Math.max(m, av * (1 - av / VO) / L / fs); } return m; })()};
+      } else {
+        // critical conduction: constant t_on, triangles from zero to 2 x average
+        const ton = 2 * L * Ipk / VPK; let t = 0, nT = 0, fmin = 1e12, fmax = 0;
+        let k = 0;
+        while (k < N) {
+          const kk = Math.min(N - 1, k), av = Math.max(Math.abs(vs(kk)), 1e-3), ip = 2 * Ipk * Math.abs(Math.sin(2 * Math.PI * kk / N));
+          const toff = L * ip / Math.max(VO - av, 1), Tp = ton + toff;
+          const k1 = Math.min(N, Math.round((t + Tp) / DT));
+          for (let j = k; j < k1; j++) { const tt = j * DT - t; IL[j] = tt < ton ? ip * tt / ton : Math.max(0, ip - ip * (tt - ton) / toff); SW[j] = tt < ton ? 1 : 0; }
+          if (ip > 0.05 * 2 * Ipk) { fmin = Math.min(fmin, 1 / Tp); fmax = Math.max(fmax, 1 / Tp); }
+          t += Tp; k = Math.max(k1, k + 1); nT++;
+        }
+        for (let j = 0; j < N; j++) { const iref = Ipk * Math.abs(Math.sin(2 * Math.PI * j / N)); IA[j] = iref; IS[j] = vs(j) >= 0 ? iref : -iref; }
+        extra = {ton, fmin, fmax, fpk: 1 / (ton + L * 2 * Ipk / (VO - VPK)), nT};
+      }
+    }
+    // line-current quality (PFC: local-average current, i.e. after the EMI filter)
+    let p = 0, i2 = 0, ipk = 0; const H = 19, harm = new Float32Array(H + 1);
+    for (let k = 0; k < N; k++) { p += vs(k) * IS[k]; i2 += IS[k] * IS[k]; ipk = Math.max(ipk, Math.abs(IS[k])); }
+    p /= N; const Irms = Math.sqrt(i2 / N);
+    for (let h = 1; h <= H; h += 2) {
+      let a = 0, b = 0; const w = 2 * Math.PI * h / N;
+      for (let k = 0; k < N; k++) { a += IS[k] * Math.cos(w * k); b += IS[k] * Math.sin(w * k); }
+      harm[h] = Math.hypot(a, b) * 2 / N / Math.SQRT2;   // rms
+    }
+    let hs = 0; for (let h = 3; h <= H; h += 2) hs += harm[h] * harm[h];
+    const PF = p / (VRMS * Irms), THD = Math.sqrt(hs) / harm[1];
+    let vmin = 1e9, vmax = -1e9; for (let k = 0; k < N; k++) { vmin = Math.min(vmin, VC[k]); vmax = Math.max(vmax, VC[k]); }
+    let pass = true; if (P > 75) for (let h = 3; h <= H; h += 2) if (harm[h] > limit(h, P)) pass = false;
+    s = {P, L, fs, IS, IL, IA, VC, SW, PF, THD, Irms, ipk, harm, H, Pin: p, vmin, vmax, pass, ...extra, Ipk: 2 * P / VPK};
+    ui(); setLayout(); drawStatic(); drawAuxStatic(); dirty = true;
+  }
+
+  function at(u) {
+    const k = Math.min(N - 1, Math.floor(u * N)), v = vs(k), av = Math.abs(v);
+    const D = mode === 'N' ? 0 : clamp(1 - av / s.VC[k], 0, 1);
+    return {k, u, t: k * DT, v, av, is: s.IS[k], il: s.IL[k], ia: s.IA[k], vc: s.VC[k], D, on: !!s.SW[k]};
+  }
+
+  function ui() {
+    ['mN', 'mC', 'mR'].forEach(id => $(id).classList.toggle('on', id === 'm' + mode));
+    $('Lrow').classList.toggle('hide', mode === 'N'); $('Frow').classList.toggle('hide', mode !== 'C');
+    $('Pv').textContent = s.P + ' W'; $('Lv').textContent = (+LIn.value).toFixed(1) + ' mH'; $('Fv').textContent = FIn.value + ' kHz';
+    $('legend').innerHTML = mode === 'N'
+      ? `<span><i style="background:var(--vs)"></i>v<sub>s</sub></span><span><i style="background:var(--is)"></i>i<sub>s</sub> (line current)</span><span><i style="background:var(--cap)"></i>capacitor</span><span><i style="background:var(--vo)"></i>v<sub>C</sub> (DC link)</span>`
+      : `<span><i style="background:var(--vs)"></i>v<sub>s</sub></span><span><i style="background:var(--is)"></i>i<sub>s</sub> (filtered line current)</span><span><i style="background:var(--il)"></i>i<sub>L</sub> (with ripple)</span><span><i style="background:var(--sw)"></i>switch: D·i<sub>L</sub></span><span><i style="background:var(--bd)"></i>boost diode: (1 − D)·i<sub>L</sub></span>`;
+    const pf = s.PF > 0.95 ? 'var(--ok)' : s.PF > 0.8 ? '#b45309' : 'var(--bad)';
+    let h = `<div><span class="k">Power factor PF = P/(V<sub>rms</sub>I<sub>rms</sub>) =</span> <b style="color:${pf}">${f3(s.PF)}</b></div>
+      <div><span class="k">THD of i<sub>s</sub> =</span> <b>${(100 * s.THD).toFixed(s.THD < 0.1 ? 1 : 0)} %</b> <span class="k">· I<sub>rms</sub> = ${f2(s.Irms)} A, î<sub>s</sub> = ${f2(s.ipk)} A</span></div>
+      <div><span class="k">Harmonics vs IEC 61000-3-2 ${s.P <= 600 ? 'Class D' : 'Class A'}:</span> ${s.P <= 75 ? '<span class="k">no limit below 75 W</span>' : s.pass ? '<span class="badge" style="background:var(--ok)">PASS</span>' : '<span class="badge" style="background:var(--bad)">FAIL</span>'}</div>`;
+    if (mode === 'N') h += `<div><span class="k">DC link:</span> <b>${f0(s.vmin)} – ${f0(s.vmax)} V</b> <span class="k">(follows the mains peak, unregulated)</span></div>
+      <div><span class="k">Ideal sinusoid for the same power: î =</span> <b>${f2(s.Ipk)} A</b> <span class="k">→ pulses are ${f1(s.ipk / s.Ipk)}× higher</span></div>`;
+    else {
+      h += `<div><span class="k">V<sub>o</sub> = 400 V &gt; V̂<sub>s</sub> = ${f0(VPK)} V</span> <span class="k">· ripple (100 Hz) ${f1(s.vmax - s.vmin)} V<sub>pp</sub></span></div>
+      <div><span class="k">D = 1 − |v<sub>s</sub>|/V<sub>o</sub>: </span><b>1 → ${f2(1 - VPK / VO)}</b> <span class="k">(zero crossing → peak)</span></div>`;
+      if (mode === 'C') h += `<div><span class="k">Ripple Δi<sub>L</sub> at the line peak =</span> <b>${f2(s.dIpk)} A</b> <span class="k">(max ${f2(s.dImax)} A where |v<sub>s</sub>| = V<sub>o</sub>/2)</span></div>
+        <div><span class="k">Discontinuous near the zero crossings:</span> <b>${(100 * s.dcmFrac).toFixed(0)} %</b> <span class="k">of the cycle</span></div>`;
+      else h += `<div><span class="k">t<sub>on</sub> = 2Lî<sub>s</sub>/V̂<sub>s</sub> =</span> <b>${f1(s.ton * 1e6)} µs</b> <span class="k">(constant)</span></div>
+        <div><span class="k">f<sub>s</sub> varies:</span> <b>${f1(s.fpk / 1e3)} kHz</b> <span class="k">at the peak → ${f1(1 / s.ton / 1e3)} kHz at the zero crossing</span></div>
+        <div><span class="k">Peak inductor current = 2 × average =</span> <b>${f2(2 * s.Ipk)} A</b> <span class="k">(CCM: ≈ ${f2(s.Ipk)} A + ripple/2)</span></div>`;
+    }
+    $('out').innerHTML = h;
+  }
+
+  // ---------- waveforms ----------
+  let Lw = {};
+  function setLayout() {
+    const w = wf.clientWidth || 900, narrow = w < 640;
+    const W = narrow ? 480 : 900, px0 = narrow ? 44 : 56, px1 = W - (narrow ? 48 : 52);
+    const gap = 22; let y = 18; const p = [];
+    [narrow ? 86 : 96, narrow ? 80 : 90, narrow ? 60 : 64].forEach(h => { p.push([y, y + h]); y += h + gap; });
+    y -= 4;
+    Lw = {W, px0, px1, sm: 12, p, narrow};
+    wf.setAttribute('viewBox', `0 0 ${W} ${y}`);
+  }
+  const xs = u => Lw.px0 + u * (Lw.px1 - Lw.px0);
+  function panel(y0, y1, lo, hi, ticks, fmt = v => +v.toFixed(1), right = null) {
+    const ys = v => y1 - (clamp(v, lo - (hi - lo) * 0.05, hi + (hi - lo) * 0.05) - lo) / (hi - lo) * (y1 - y0);
+    let g = `<rect x="${Lw.px0}" y="${y0}" width="${Lw.px1 - Lw.px0}" height="${y1 - y0}" fill="none" stroke="var(--grid)"/>`;
+    ticks.forEach(v => { g += line(Lw.px0, ys(v), Lw.px1, ys(v), v === 0 ? '#9ca3af' : 'var(--grid)', 1) + T(Lw.px0 - 5, ys(v) + 4, fmt(v), {a: 'end', fs: Lw.sm - 1, c: 'var(--muted)'}); });
+    if (right) right.ticks.forEach(v => g += T(Lw.px1 + 5, right.ys(v) + 4, right.fmt(v), {fs: Lw.sm - 1, c: right.c}));
+    return {g, ys};
+  }
+  // min/max per pixel column for fast-switching traces
+  function band(P_, arr, col, w = 1.4) {
+    const cols = Math.round(Lw.px1 - Lw.px0), pts = [];
+    for (let c = 0; c < cols; c++) {
+      const k0 = Math.floor(c / cols * N), k1 = Math.max(k0 + 1, Math.floor((c + 1) / cols * N));
+      let mn = 1e9, mx = -1e9; for (let k = k0; k < k1; k++) { mn = Math.min(mn, arr[k]); mx = Math.max(mx, arr[k]); }
+      const x = Lw.px0 + c + 0.5; if (c % 2) pts.push([x, P_.ys(mn)], [x, P_.ys(mx)]); else pts.push([x, P_.ys(mx)], [x, P_.ys(mn)]);
+    }
+    return poly(pts, col, w);
+  }
+  const smooth = (P_, f, col, w = 2, dash = '') => { const pts = []; for (let k = 0; k <= N; k += 25) pts.push([xs(k / N), P_.ys(f(k % N))]); return poly(pts, col, w, dash); };
+  let P = {};
+  function drawStatic() {
+    const {px0, px1, sm, p} = Lw;
+    let g = '';
+    // 1: v_s and i_s (two scales)
+    const ih = nice(Math.max(s.ipk, 0.5) * 1.1);
+    const P1 = panel(p[0][0], p[0][1], -ih, ih, [-ih, 0, ih], v => +v.toFixed(1));
+    const vys = v => P1.ys(v / 400 * ih);
+    g += P1.g;
+    [-400, 400].forEach(v => g += T(px1 + 5, vys(v) + 4, (v > 0 ? '+' : '') + v + ' V', {fs: sm - 1, c: 'var(--vs)'}));
+    g += smooth({ys: vys}, k => vs(k), 'var(--vs)', 1.8);
+    g += mode === 'N' ? smooth(P1, k => s.IS[k], 'var(--is)', 2.4) : smooth(P1, k => s.IS[k], 'var(--is)', 2.4);
+    g += T(px0, p[0][0] - 5, `<tspan fill="var(--vs)">${sb('v', 's', ' (right axis)')}</tspan>   <tspan fill="var(--is)">${sb('i', 's', ' (A)')}</tspan>`, {fs: sm, w: 700});
+    if (!Lw.narrow) g += T(px1, p[0][0] - 5, mode === 'N' ? 'current only flows near the voltage peaks' : 'current follows the voltage: resistor-like input', {a: 'end', fs: sm, w: 700, c: 'var(--muted)'});
+    // 2: inductor / rectified current
+    const lh = nice(Math.max(...[s.ipk, mode === 'R' ? 2 * s.Ipk : 0, mode === 'C' ? s.Ipk + s.dImax / 2 : 0]) * 1.1);
+    const P2 = panel(p[1][0], p[1][1], -lh * 0.06, lh, [0, lh / 2, lh], v => +v.toFixed(1));
+    g += P2.g;
+    if (mode === 'N') g += smooth(P2, k => s.IL[k], 'var(--il)', 2.2);
+    else {
+      g += band(P2, s.IL, 'var(--il)', 1.1) + smooth(P2, k => s.IA[k], 'var(--ref)', 1.8, '6 4');
+      if (mode === 'R') g += smooth(P2, k => 2 * s.IA[k], 'var(--is)', 1.4, '2 3');
+    }
+    g += T(px0, p[1][0] - 5, mode === 'N' ? sb('|i', 's', '| after the bridge (A)') : sb('i', 'L', ' (A)  ') + '<tspan fill="var(--ref)">dashed: average = k·|v' + sb('', 's', '|</tspan>') + (mode === 'R' ? '  <tspan fill="var(--is)">dotted: 2× average (peaks)</tspan>' : ''), {fs: sm, w: 700, c: 'var(--il)'});
+    if (!Lw.narrow && mode !== 'N') g += T(px1, p[1][0] - 5, mode === 'C' ? `${s.fs / 1000} kHz: ${Math.round(s.fs / F1)} switching periods per line cycle` : `${s.nT} triangles per line cycle, f` + sb('', 's', ' varies'), {a: 'end', fs: sm, w: 700, c: 'var(--muted)'});
+    // 3: output / DC-link voltage
+    const lo = Math.floor((Math.min(s.vmin, VPK) - 15) / 10) * 10, hi = Math.ceil((Math.max(s.vmax, VPK) + 10) / 10) * 10;
+    const P3 = panel(p[2][0], p[2][1], lo, hi, [lo, Math.round((lo + hi) / 20) * 10, hi], v => v.toFixed(0));
+    g += P3.g + smooth(P3, k => s.VC[k], 'var(--vo)', 2.2) + line(px0, P3.ys(VPK), px1, P3.ys(VPK), 'var(--vs)', 1, '4 4');
+    g += T(px1 - 4, P3.ys(VPK) - 4, 'V̂' + sb('', 's', ` = ${f0(VPK)} V`), {a: 'end', fs: sm - 1, c: 'var(--vs)'});
+    g += T(px0, p[2][0] - 5, mode === 'N' ? sb('v', 'C', ' (DC link, V)') : sb('v', 'o', ' (V): 100 Hz ripple, power in pulses at 2f') + sb('', '1'), {fs: sm, w: 700, c: 'var(--vo)'});
+    const ax = p[2][1];
+    for (let j = 0; j <= 4; j++) g += T(xs(j / 4), ax + 14, (j * 5) + (j === 4 ? ' ms' : ''), {a: j === 0 ? 'start' : j === 4 ? 'end' : 'middle', fs: sm - 1, c: 'var(--muted)'});
+    wfs.innerHTML = g;
+    P = {P1, P2, P3, vys};
+  }
+  function drawCursor(u) {
+    const r = at(u), xc = xs(r.k / N);
+    let g = line(xc, Lw.p[0][0], xc, Lw.p[2][1], '#111827', 1.3);
+    g += `<circle cx="${xc}" cy="${P.vys(r.v)}" r="3.5" fill="var(--vs)"/><circle cx="${xc}" cy="${P.P1.ys(r.is)}" r="4.5" fill="var(--is)"/>`;
+    g += `<circle cx="${xc}" cy="${P.P2.ys(mode === 'N' ? r.il : r.ia)}" r="4.5" fill="${mode === 'N' ? 'var(--il)' : 'var(--ref)'}"/><circle cx="${xc}" cy="${P.P3.ys(r.vc)}" r="4" fill="var(--vo)"/>`;
+    wfc.innerHTML = g;
+  }
+
+  // ---------- aux: zoom + spectrum ----------
+  let AUX = '';
+  const ZX0 = 44, ZX1 = 550, ZY0 = 22, ZY1 = 112, SX0 = 44, SX1 = 550, SY0 = 160, SY1 = 270;
+  function drawAuxStatic() {
+    let g = '';
+    // spectrum
+    const hm = Math.max(s.harm[1], 0.1), ymax = nice(hm * 1.08);
+    const xh = h => SX0 + ((h - 1) / 2 + 0.5) / ((s.H + 1) / 2) * (SX1 - SX0), ys = v => SY1 - clamp(v / ymax, 0, 1.02) * (SY1 - SY0);
+    g += `<rect x="${SX0}" y="${SY0}" width="${SX1 - SX0}" height="${SY1 - SY0}" fill="#fff" stroke="var(--grid)"/>`;
+    [0.5, 1].forEach(f => g += line(SX0, ys(ymax * f), SX1, ys(ymax * f), 'var(--grid)') + T(SX0 - 4, ys(ymax * f) + 4, +(ymax * f).toFixed(2), {a: 'end', fs: 10, c: 'var(--muted)'}));
+    const bw = (SX1 - SX0) / ((s.H + 1) / 2) * 0.55;
+    for (let h = 1; h <= s.H; h += 2) {
+      const v = s.harm[h], lim = h > 1 && s.P > 75 ? limit(h, s.P) : null, bad = lim != null && v > lim;
+      g += `<rect x="${xh(h) - bw / 2}" y="${ys(v)}" width="${bw}" height="${SY1 - ys(v)}" fill="${h === 1 ? 'var(--ok)' : bad ? 'var(--bad)' : 'var(--is)'}" opacity="${h === 1 ? 0.85 : 0.75}"/>`;
+      if (lim != null && lim < ymax * 1.02) g += line(xh(h) - bw / 2 - 3, ys(lim), xh(h) + bw / 2 + 3, ys(lim), '#111827', 2);
+      g += T(xh(h), SY1 + 13, h, {a: 'middle', fs: 10, c: 'var(--muted)'});
+    }
+    g += T(SX0, SY0 - 8, `Line-current harmonics (A rms) · black bars: IEC 61000-3-2 ${s.P <= 600 ? 'Class D' : 'Class A'} limits`, {fs: 12, w: 700});
+    g += T((SX0 + SX1) / 2, SY1 + 28, 'harmonic order (×50 Hz)', {a: 'middle', fs: 10.5, c: 'var(--muted)'});
+    AUX = g;
+  }
+  function drawAux(u) {
+    let g = AUX;
+    const r = at(u);
+    g += `<rect x="${ZX0}" y="${ZY0}" width="${ZX1 - ZX0}" height="${ZY1 - ZY0}" fill="#fff" stroke="var(--grid)"/>`;
+    if (mode === 'N') {
+      g += T(ZX0, ZY0 - 8, 'Zoom around the cursor', {fs: 12, w: 700});
+      g += T((ZX0 + ZX1) / 2, (ZY0 + ZY1) / 2 - 4, 'No high-frequency switching: the bridge diodes', {a: 'middle', fs: 12.5, c: 'var(--muted)', w: 700});
+      g += T((ZX0 + ZX1) / 2, (ZY0 + ZY1) / 2 + 14, 'only conduct while |v' + sb('', 's', '| > v') + sb('', 'C', '.'), {a: 'middle', fs: 12.5, c: 'var(--muted)', w: 700});
+    } else {
+      // window of ~5 switching periods around the cursor
+      const per = mode === 'C' ? 1 / s.fs : Math.max(s.ton * 2, 1 / Math.max(s.fpk, 1));
+      const half = Math.max(30, Math.round(2.5 * per / DT));
+      const k0 = r.k - half, k1 = r.k + half;
+      let mx = 0; for (let k = k0; k <= k1; k++) mx = Math.max(mx, s.IL[(k + N) % N]);
+      const ymx = Math.ceil(Math.max(mx, s.Ipk * 0.3, 0.2) * 1.15 * 2) / 2;
+      const zx = k => ZX0 + (k - k0) / (k1 - k0) * (ZX1 - ZX0), zy = v => ZY1 - v / ymx * (ZY1 - ZY0 - 8);
+      // switch-on shading
+      let a = null;
+      for (let k = k0; k <= k1 + 1; k++) { const on = k <= k1 && s.SW[(k + N) % N]; if (on && a === null) a = k; if (!on && a !== null) { g += `<rect x="${zx(a)}" y="${ZY0}" width="${zx(k) - zx(a)}" height="${ZY1 - ZY0}" fill="rgba(37,99,235,.10)"/>`; a = null; } }
+      const pts = [], ref = [];
+      for (let k = k0; k <= k1; k++) { pts.push([zx(k), zy(s.IL[(k + N) % N])]); ref.push([zx(k), zy(s.IA[(k + N) % N])]); }
+      g += poly(ref, 'var(--ref)', 1.4, '6 4') + poly(pts, 'var(--il)', 2.2);
+      g += line(zx(r.k), ZY0, zx(r.k), ZY1, '#111827', 1);
+      g += T(ZX0 - 4, zy(ymx) + 8, +ymx.toFixed(2), {a: 'end', fs: 10, c: 'var(--muted)'}) + T(ZX0 - 4, ZY1, '0', {a: 'end', fs: 10, c: 'var(--muted)'});
+      g += T(ZX0, ZY0 - 8, `Zoom: i` + sb('', 'L', ` over ${((k1 - k0) * DT * 1e6).toFixed(0)} µs around the cursor  ·  `) + '<tspan fill="var(--sw)">blue: switch on</tspan>', {fs: 12, w: 700});
+      const D = r.D;
+      g += T(ZX1 - 4, ZY0 + 14, mode === 'C' ? `D = ${f2(D)}, Δi = ${f2(r.av * D / s.fs / s.L)} A` : `t` + sb('', 'on', ` = ${f1(s.ton * 1e6)} µs, peak = ${f2(2 * r.ia)} A`), {a: 'end', fs: 11.5, w: 700, c: 'var(--muted)'});
+    }
+    aux.innerHTML = g;
+  }
+
+  // ---------- circuit ----------
+  const XA = 40, XL = 112, XRc = 168, YT = 36, YB = 204, YNa = 82, YNb = 158, XLs = 206, XSW = 314, XBD = 362, XC = 424, XR = 488;
+  const BR = {
+    acT: [[XA, 102], [XA, YNa], [XL, YNa]], acB: [[XRc, YNb], [XA, YNb], [XA, 138]],
+    Da: [[XL, YNa], [XL, YT]], Db: [[XL, YB], [XL, YNa]], Dc: [[XRc, YNb], [XRc, YT]], Dd: [[XRc, YB], [XRc, YNb]],
+    rT1: [[XL, YT], [XRc, YT]], rT2: [[XRc, YT], [XLs, YT]],
+    Lb: [[XLs, YT], [XSW, YT]], SW: [[XSW, YT], [XSW, YB]], BD: [[XSW, YT], [XC, YT]], DL: [[XLs, YT], [XC, YT]],
+    Cb: [[XC, YT], [XC, YB]], Rb: [[XC, YT], [XR, YT], [XR, YB], [XC, YB]],
+    rB3: [[XC, YB], [XSW, YB]], rB2: [[XSW, YB], [XRc, YB]], rB1: [[XRc, YB], [XL, YB]],
+  };
+  const len = {}; for (const k in BR) { let l = 0; const p = BR[k]; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); len[k] = l; }
+  const ptAt = (k, d) => { const p = BR[k]; for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (d <= l) { const t = d / l; return [p[i - 1][0] + t * (p[i][0] - p[i - 1][0]), p[i - 1][1] + t * (p[i][1] - p[i - 1][1])]; } d -= l; } return p[p.length - 1]; };
+  const ph = {}; for (const k in BR) ph[k] = 0;
+  const SPACING = 18, SPD = 60;
+  function curr(r) {
+    const c = {}; for (const k in BR) c[k] = 0;
+    const i = mode === 'N' ? r.il : r.ia, pos = r.v >= 0;
+    c.acT = pos ? i : -i; c.acB = pos ? i : -i;
+    if (pos) { c.Da = i; c.Dd = i; c.rT1 = i; } else { c.Db = i; c.Dc = i; c.rB1 = i; }
+    c.rT2 = i;
+    const Io = s.P / r.vc;
+    if (mode === 'N') { c.DL = i; c.Cb = i - Io; c.Rb = Io; c.rB3 = i; c.rB2 = i; }
+    else { c.Lb = i; c.SW = r.D * i; c.BD = (1 - r.D) * i; c.Cb = (1 - r.D) * i - Io; c.Rb = Io; c.rB3 = (1 - r.D) * i; c.rB2 = i; }
+    return c;
+  }
+  function moveDots(r, dt) {
+    const c = curr(r), Iref = Math.max(s.ipk, 0.1), k = SPD * NORM / (slow ? SLOW : NORM);
+    for (const b in ph) ph[b] = (ph[b] + c[b] / Iref * k * dt + 1e6 * SPACING) % SPACING;
+  }
+  const W_ = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/>`;
+  function dioUp(x, ym, live, col) { const c = live ? col : 'var(--fg)', f = live ? col : '#fff'; return W_(x - 11, ym - 11, 22, 22) + `<polygon points="${x - 9},${ym + 8} ${x + 9},${ym + 8} ${x},${ym - 7}" fill="${f}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>` + line(x - 10, ym - 8, x + 10, ym - 8, c, 2.6); }
+  function dioR(cx, cy, live, col) { const c = live ? col : 'var(--fg)', f = live ? col : '#fff'; return W_(cx - 13, cy - 13, 26, 26) + `<polygon points="${cx - 8},${cy - 11} ${cx - 8},${cy + 11} ${cx + 8},${cy}" fill="${f}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>` + line(cx + 8, cy - 12, cx + 8, cy + 12, c, 2.6); }
+  function drawCircuit(u) {
+    const r = at(u), c = curr(r), live = v => Math.abs(v) > 1e-4, N_ = mode === 'N';
+    const col = {};
+    for (const b in BR) col[b] = live(c[b]) ? 'var(--is)' : 'var(--idle)';
+    ['rT2', 'Lb', 'DL', 'rB2', 'rB3'].forEach(b => { if (live(c[b])) col[b] = 'var(--il)'; });
+    if (live(c.SW)) col.SW = 'var(--sw)'; if (live(c.BD)) col.BD = 'var(--bd)'; if (live(c.rB3) && !N_) col.rB3 = 'var(--bd)';
+    col.Cb = live(c.Cb) ? 'var(--cap)' : 'var(--idle)'; col.Rb = 'var(--load)';
+    const use = N_ ? ['acT', 'acB', 'Da', 'Db', 'Dc', 'Dd', 'rT1', 'rT2', 'DL', 'Cb', 'Rb', 'rB3', 'rB2', 'rB1'] : Object.keys(BR).filter(b => b !== 'DL');
+    let g = '';
+    use.forEach(b => g += poly(BR[b], col[b], 2.4));
+    use.forEach(b => { if (!live(c[b])) return; for (let d = ph[b]; d < len[b]; d += SPACING) { const [x, y] = ptAt(b, d); g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${col[b]}" stroke="#fff" stroke-width="0.8"/>`; } });
+    // hop of the lower AC wire over the left diode column
+    g += W_(XL - 8, YNb - 3, 16, 6) + line(XL, YNb - 4, XL, YNb + 4, col.Db, 2.4) + `<path d="M${XL - 8},${YNb} a8,8 0 0 1 16,0" fill="none" stroke="${col.acB}" stroke-width="2.4"/>`;
+    // AC source
+    g += `<circle cx="${XA}" cy="120" r="18" fill="#fff" stroke="var(--fg)" stroke-width="2"/><path d="M${XA - 10},120 q5,-10 10,0 q5,10 10,0" fill="none" stroke="var(--fg)" stroke-width="2"/>`;
+    g += T(XA, 222, sb('v', 's', ` = ${f0(r.v)} V`), {a: 'middle', fs: 12, w: 700, c: 'var(--vs)'});
+    g += T(XA + 6, YNa - 8, sb('i', 's', ` = ${f2(r.is)} A`), {fs: 11, w: 700, c: live(r.is) ? 'var(--is)' : 'var(--muted)'});
+    g += dioUp(XL, (YT + YNa) / 2, live(c.Da), 'var(--is)') + dioUp(XL, 182, live(c.Db), 'var(--is)') + dioUp(XRc, 100, live(c.Dc), 'var(--is)') + dioUp(XRc, (YNb + YB) / 2, live(c.Dd), 'var(--is)');
+    if (!N_) {
+      let d = `M${XLs + 8},${YT}`; for (let i = 0; i < 3; i++) d += ' a11,11 0 0 1 22,0';
+      g += W_(XLs + 6, YT - 13, 70, 16) + `<path d="${d}" fill="none" stroke="${live(c.Lb) ? 'var(--il)' : 'var(--fg)'}" stroke-width="2.6"/>` + T(XLs + 41, YT - 16, sb('L', '', ` · ${f2(r.ia)} A avg`), {a: 'middle', fs: 11.5, w: 700, c: 'var(--il)'});
+      // switch (shown with its duty cycle, since it toggles far faster than the line)
+      const ym = (YT + YB) / 2 + 6;
+      g += W_(XSW - 7, ym - 20, 14, 40) + `<circle cx="${XSW}" cy="${ym - 16}" r="3.2" fill="var(--fg)"/><circle cx="${XSW}" cy="${ym + 16}" r="3.2" fill="var(--fg)"/>` + line(XSW, ym + 16, XSW - 13, ym - 12, live(c.SW) ? 'var(--sw)' : 'var(--fg)', 3);
+      g += T(XSW + 8, ym - 26, 'S', {fs: 13, w: 700, c: 'var(--sw)'});
+      const bw = 34, bx = XSW + 8, by = ym + 22;
+      g += `<rect x="${bx}" y="${by}" width="${bw}" height="7" fill="#e5e7eb"/><rect x="${bx}" y="${by}" width="${bw * r.D}" height="7" fill="var(--sw)"/>` + T(bx, by + 20, `D = ${f2(r.D)}`, {fs: 11, w: 700, c: 'var(--sw)'});
+      g += dioR(XBD, YT, live(c.BD), 'var(--bd)') + T(XBD, YT - 15, sb('D', 'b'), {a: 'middle', fs: 12.5, w: 700});
+    } else g += T((XLs + XC) / 2, YT - 8, 'no PFC stage', {a: 'middle', fs: 11, c: 'var(--muted)', w: 700});
+    const YCc = (YT + YB) / 2;
+    g += W_(XC - 17, YCc - 6, 34, 12) + line(XC - 16, YCc - 6, XC + 16, YCc - 6, 'var(--fg)', 2.6) + line(XC - 16, YCc + 6, XC + 16, YCc + 6, 'var(--fg)', 2.6) + T(XC + 20, YCc - 10, 'C', {fs: 13, w: 700});
+    let zz = `${XR},${YCc - 26}`; for (let i = 0; i < 6; i++) zz += ` ${XR + (i % 2 ? -7 : 7)},${YCc - 22 + i * 8}`; zz += ` ${XR},${YCc + 24}`;
+    g += W_(XR - 10, YCc - 28, 20, 54) + `<polyline points="${zz}" fill="none" stroke="var(--load)" stroke-width="2.2" stroke-linejoin="round"/>`;
+    g += T(XR + 14, YCc - 22, '+', {fs: 15, w: 700}) + T(XR + 14, YCc + 4, sb(mode === 'N' ? 'v' : 'v', mode === 'N' ? 'C' : 'o'), {fs: 14, w: 700}) + T(XR + 14, YCc + 20, f0(r.vc) + ' V', {fs: 11, c: 'var(--muted)', w: 700}) + T(XR + 14, YCc + 44, '−', {fs: 15, w: 700});
+    g += T(XR - 12, YB + 18, 'load ' + s.P + ' W', {a: 'middle', fs: 10.5, c: 'var(--muted)'});
+    [[XL, YNa], [XRc, YNb], [XL, YT], [XRc, YT], [XRc, YB], [XL, YB], [XC, YT], [XC, YB]].concat(N_ ? [] : [[XSW, YT], [XSW, YB]]).forEach(([x, y]) => g += `<circle cx="${x}" cy="${y}" r="2.8" fill="var(--fg)"/>`);
+    ckt.innerHTML = g;
+  }
+
+  function explain(u) {
+    const r = at(u), tt = `t = ${(r.t * 1e3).toFixed(2)} ms`;
+    let h;
+    if (mode === 'N') {
+      h = r.il > 1e-3 ? `<b style="color:var(--is)">Bridge conducting.</b> |v<sub>s</sub>| = ${f0(r.av)} V is above v<sub>C</sub> = ${f0(r.vc)} V, so a short, tall current pulse (${f2(r.il)} A) recharges the capacitor.`
+        : `<b>Bridge blocking.</b> |v<sub>s</sub>| = ${f0(r.av)} V is below v<sub>C</sub> = ${f0(r.vc)} V: no line current, the capacitor alone supplies the load.`;
+    } else {
+      h = `|v<sub>s</sub>| = ${f0(r.av)} V, so D = 1 − |v<sub>s</sub>|/V<sub>o</sub> = <b>${f2(r.D)}</b>. The controller makes the average i<sub>L</sub> = ${f2(r.ia)} A proportional to |v<sub>s</sub>|`;
+      h += mode === 'C' ? `; the ripple is set by L and f<sub>s</sub>.` : `; each triangle starts at zero and peaks at 2 × average = ${f2(2 * r.ia)} A.`;
+      if (r.av < 0.15 * VPK) h += ` Near the zero crossing the boost needs a duty close to 1${mode === 'C' ? ' and the current may become discontinuous' : ', and f<sub>s</sub> is highest'}.`;
+    }
+    $('explain').innerHTML = `<b>${tt}</b> · ` + h;
+    $('tcv').textContent = (r.t * 1e3).toFixed(2) + ' ms';
+  }
+
+  function setPlaying(p) { playing = p; $('play').textContent = p ? '❚❚ Pause' : '▶ Play'; $('play').classList.toggle('on', p); last = null; }
+  $('play').addEventListener('click', () => setPlaying(!playing));
+  $('slow').addEventListener('click', () => { slow = !slow; $('slow').classList.toggle('on', slow); });
+  $('mN').addEventListener('click', () => { mode = 'N'; compute(); });
+  $('mC').addEventListener('click', () => { mode = 'C'; compute(); });
+  $('mR').addEventListener('click', () => { mode = 'R'; compute(); });
+  let pend = null; [PIn, LIn, FIn].forEach(el => el.addEventListener('input', () => { cancelAnimationFrame(pend); pend = requestAnimationFrame(compute); }));
+  tcIn.addEventListener('input', () => { setPlaying(false); dirty = true; });
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const n = Lw.narrow; setLayout(); if (n !== Lw.narrow) { drawStatic(); dirty = true; } }, 120); });
+
+  function tick(ts) {
+    let u = +tcIn.value;
+    if (playing) {
+      const dt = last == null ? 0 : Math.min(0.05, (ts - last) / 1000);
+      last = ts;
+      u = (u + dt / (slow ? SLOW : NORM)) % 1;
+      tcIn.value = u;
+      moveDots(at(u), dt);
+    }
+    if (playing || dirty) { drawCircuit(u); drawCursor(u); drawAux(u); explain(u); dirty = false; }
+    requestAnimationFrame(tick);
+  }
+
+  // quiz: [mode, P, L(mH), fs(kHz), t]
+  const QUIZ = [
+    {q: '"Power factor of a 1-ph diode rectifier?" Find the PF and THD at 300 W without PFC.',
+     ans: '', wf: 'The capacitor only takes current when |v<sub>s</sub>| exceeds its voltage, so the line sees short pulses near the peaks. The pulses are almost in phase with v<sub>s</sub> (displacement factor ≈ 1); the low PF comes from the harmonics, not from a phase shift.',
+     st: ['N', 300, 3, 20, 0.24]},
+    {q: 'Why is a <b>boost</b> converter used, and why is V<sub>o</sub> set to 400 V?',
+     ans: 'The PFC stage must draw current at every instant of the line cycle, including the peak. A boost can only do that if V<sub>o</sub> &gt; V̂<sub>s</sub> = 325 V (plus margin for +10 % mains). Its inductor is in series with the line, so the input current is continuous and easy to shape.',
+     wf: 'D = 1 − |v<sub>s</sub>|/V<sub>o</sub> goes from ≈ 1 at the zero crossing down to 0.19 at the peak. Watch the duty bar under the switch.',
+     st: ['C', 300, 3, 20, 0.25]},
+    {q: 'CCM boost PFC at 300 W, L = 3 mH, f<sub>s</sub> = 20 kHz. What are the PF and the inductor ripple at the line peak?',
+     ans: '', wf: 'The average of i<sub>L</sub> follows k·|v<sub>s</sub>|; the EMI filter removes the switching ripple, so the line current is almost a pure sinusoid. Increase f<sub>s</sub> or L to shrink the ripple.',
+     st: ['C', 300, 3, 20, 0.25]},
+    {q: 'Critical conduction mode (CrM): why is it called "critical", and what is the price?',
+     ans: 'The current returns to <b>zero</b> in every switching period and the next one starts immediately: it sits on the boundary between CCM and DCM (it is not DCM, which has an idle zero interval). The price: peak current = <b>2 × average</b>, and f<sub>s</sub> varies over the line cycle.',
+     wf: 'The switch turns on at zero current (no diode reverse recovery), which is why CrM is popular below a few hundred watts. Compare the zoom panel at the line peak and near the zero crossing.',
+     st: ['R', 300, 3, 20, 0.25]},
+    {q: 'With a boost PFC, why does V<sub>o</sub> have a ripple at <b>100 Hz</b>, even with perfect control?',
+     ans: 'The input power v<sub>s</sub>i<sub>s</sub> = P(1 − cos 2ωt) pulses at 2f<sub>1</sub>, but the load takes a constant P. C stores and returns the difference: ΔV<sub>pp</sub> ≈ P/(ω<sub>1</sub>CV<sub>o</sub>) ≈ <b>11 V</b> at 300 W (220 µF).',
+     wf: 'This is why the voltage loop of a PFC is slow (around 10–20 Hz): if it reacted to the 100 Hz ripple, the current reference would be distorted. A second DC/DC stage normally follows the PFC.',
+     st: ['C', 300, 3, 20, 0.12]},
+    {q: 'Set P<sub>o</sub> = 100 W in CCM mode. What changes near the zero crossings?',
+     ans: 'The average current is small but the ripple is not, so i<sub>L</sub> hits zero: the converter runs in <b>DCM</b> for a large part of the cycle (CCM/DCM mixed operation).',
+     wf: 'The ideal controller in this model still holds the average on k·|v<sub>s</sub>|, so the PF stays ≈ 1. A real controller tuned for CCM loses accuracy in DCM, which shows up as distortion around the zero crossings. At light load many designs move to CrM or DCM on purpose.',
+     st: ['C', 100, 3, 20, 0.03]},
+  ];
+  let qi = 0;
+  function showQ() {
+    const Q = QUIZ[qi];
+    $('qn').textContent = `(${qi + 1}/${QUIZ.length})`;
+    $('qq').innerHTML = Q.q;
+    let ans = Q.ans;
+    if (qi === 0 || qi === 2) {   // numbers come from the model
+      const save = [mode, PIn.value, LIn.value, FIn.value];
+      mode = Q.st[0]; PIn.value = Q.st[1]; LIn.value = Q.st[2]; FIn.value = Q.st[3]; compute();
+      ans = qi === 0 ? `PF ≈ <b>${f2(s.PF)}</b>, THD ≈ <b>${(100 * s.THD).toFixed(0)} %</b>, peak current ≈ ${f1(s.ipk)} A (a sinusoid would need ${f2(s.Ipk)} A). It ${s.pass ? 'passes' : '<b>fails</b>'} the Class D harmonic limits.`
+        : `PF ≈ <b>${f3(s.PF)}</b>, THD ≈ ${(100 * s.THD).toFixed(1)} %. Ripple at the peak: Δi = V̂<sub>s</sub>D/(Lf<sub>s</sub>) = 325 × 0.19/(${(+LIn.value).toFixed(0)} mH × ${FIn.value} kHz) ≈ <b>${f2(s.dIpk)} A</b>, smaller than î<sub>L</sub> ≈ ${f2(s.Ipk)} A, so the current stays continuous at the peak.`;
+      [mode, PIn.value, LIn.value, FIn.value] = save; compute();
+    }
+    $('qa').innerHTML = `<div class="ans">${ans}</div><div class="sec"><span class="hd">With the animation:</span> ${Q.wf}</div><button id="qdemo">Show it on the diagram ↑</button>`;
+    $('qa').style.display = 'none'; $('qshow').textContent = 'Show answer';
+    $('qdemo').addEventListener('click', () => {
+      [mode, PIn.value, LIn.value, FIn.value] = Q.st; compute(); tcIn.value = Q.st[4];
+      setPlaying(false); dirty = true; ckt.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
+  }
+  $('qshow').addEventListener('click', () => { const on = $('qa').style.display !== 'block'; $('qa').style.display = on ? 'block' : 'none'; $('qshow').textContent = on ? 'Hide answer' : 'Show answer'; });
+  $('qnext').addEventListener('click', () => { qi = (qi + 1) % QUIZ.length; showQ(); });
+
+  setLayout(); setPlaying(playing); compute(); showQ(); requestAnimationFrame(tick);
+  window.__s = () => s;
+})();
+</script>
+</body>
+</html>

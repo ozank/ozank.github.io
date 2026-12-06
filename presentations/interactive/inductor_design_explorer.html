@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inductor Design Explorer</title>
+<link href="https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2937; --muted:#6b7280; --grid:#e5e7eb; --panel:#f8fafc;
+    --cu:#ea580c; --fe:#2563eb; --tot:#111827; --ok:#047857; --flux:#1d4ed8; --sat:#dc2626; --en:#ca8a04;
+    --core:#64748b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:6px 14px 10px}
+  header h1{font-family:'Yanone Kaffeesatz',sans-serif;font-weight:400;font-size:30px;margin:2px 0 0}
+  header p{margin:0 0 4px;color:var(--muted)}
+  body.embed header, body.embed .quiz{display:none}
+  svg{width:100%;height:auto;display:block;user-select:none}
+  svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .vis{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:flex-start}
+  .vis > div{flex:1 1 400px;min-width:0}
+  .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:12px;color:var(--muted);margin:0 0 4px}
+  .legend i{display:inline-block;width:10px;height:3px;margin-right:4px;vertical-align:3px}
+  .controls{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:4px}
+  .slider{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0}
+  .slider label{white-space:nowrap;font-weight:600;min-width:118px}
+  .slider input{flex:1;min-width:0;accent-color:#374151}
+  .buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .buttons .lbl{font-size:12px;color:var(--muted);margin-right:-2px}
+  .sep{width:1px;height:22px;background:var(--grid);margin:0 4px}
+  button{font:inherit;font-size:13px;padding:4px 11px;border:1px solid #d1d5db;border-radius:6px;
+    background:#fff;color:var(--fg);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:hover{background:#f3f4f6}
+  button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  input[type=range]{height:28px;touch-action:pan-y}
+  .explain{margin-top:6px;padding:6px 11px;border-radius:8px;border:1px solid #bfdbfe;background:#eff6ff;min-height:3.2em}
+  .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px;
+    margin-top:6px;background:var(--panel);padding:7px 11px;border-radius:8px;border:1px solid var(--grid)}
+  .readout .k{color:var(--muted)}
+  .readout .hd{grid-column:1/-1;border-top:1px dashed var(--grid);padding-top:3px;margin-top:2px;font-weight:700;color:var(--flux);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  .warn{color:var(--sat);font-weight:700}
+  .good{color:var(--ok);font-weight:700}
+  .quiz{margin-top:10px;background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:7px 11px}
+  .quiz h3{margin:0 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .quiz .q{font-weight:600}
+  .quiz .a{margin-top:6px;display:none;border-left:3px solid var(--ok);padding:2px 0 2px 10px}
+  .quiz .a .ans{color:var(--ok);font-weight:600}
+  .quiz .row{display:flex;gap:6px;margin-top:6px}
+  .nav{font-size:13px;margin:0 0 2px;color:var(--muted)}
+  .nav a{color:var(--fe);text-decoration:none;margin-right:10px}
+  .nav b{margin-right:10px;color:var(--fg)}
+  body.embed .wrap{padding:0 6px 4px}
+  body.embed #core, body.embed #loss{max-height:218px}
+  body.embed .legend{margin:0;font-size:11px}
+  body.embed .readout > div:nth-child(n+14){display:none}
+  body.embed .vis > div{flex:1 1 340px}
+  body.embed .controls{gap:3px 12px;margin-top:0}
+  body.embed .buttons{gap:4px}
+  body.embed button{font-size:12px;padding:2px 8px}
+  body.embed .slider input{height:22px}
+  body.embed .slider label{font-size:13px;min-width:108px}
+  body.embed .explain{font-size:12.5px;padding:3px 9px;margin-top:3px;min-height:0}
+  body.embed .readout{font-size:12px;margin-top:3px;padding:3px 9px;gap:0 10px;grid-template-columns:repeat(3,1fr)}
+  body.embed .readout .hd{display:none}
+  body.embed .xtra{display:none}
+  body.view-core #lossbox, body.view-core .legend{display:none}
+  body.view-loss #corebox{display:none}
+  @media (max-height:500px){header{display:none}}
+  @media (max-width:640px){
+    .wrap{padding:4px 8px 12px}
+    header h1{font-size:26px}
+    .controls{gap:10px;margin-top:8px}
+    .slider{flex:1 1 100%}
+    .slider label{min-width:124px;font-size:15px}
+    input[type=range]{height:36px}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:26px;height:26px}
+    .buttons{width:100%}
+    .buttons button{flex:1;min-height:42px;font-size:15px;padding:6px 4px}
+    .buttons .lbl{width:100%}
+    .sep{display:none}
+    .readout{grid-template-columns:1fr;font-size:13px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Inductor Design Explorer</h1>
+    <div class="nav"><b>Inductor design</b><a href="winding_loss_explorer.html">Winding losses &amp; interleaving →</a></div>
+    <p>Gapped ferrite E-core pair, gap in the centre leg. Material: N87-like ferrite at 100 °C (μ<sub>r</sub> = 2000, B<sub>sat</sub> ≈ 0.39 T, P<sub>v</sub> = 2.1·f<sup>1.4</sup>·B̂<sup>2.5</sup> W/m³). Copper at 100 °C. The wire is sized to fill the window (k<sub>cu</sub>·A<sub>w</sub>/N).</p>
+  </header>
+
+  <div class="vis">
+    <div id="corebox"><svg id="core" viewBox="0 0 420 250" role="img" aria-label="E-core cross-section with turns, air gap, flux and flux density gauge"></svg></div>
+    <div id="lossbox"><svg id="loss" viewBox="0 0 440 250" role="img" aria-label="Copper, core and total loss versus number of turns"></svg></div>
+  </div>
+  <div class="legend"><span><i style="background:var(--cu)"></i>copper loss</span><span><i style="background:var(--fe)"></i>core loss</span><span><i style="background:var(--tot)"></i>total</span><span><i style="background:#fecaca;height:8px"></i>N too small (saturates or no gap)</span></div>
+
+  <div class="controls">
+    <div class="buttons">
+      <span class="lbl">Preset:</span>
+      <button id="pA">Buck filter</button><button id="pB">High ripple (BCM)</button><button id="pC">AC (no DC)</button>
+      <span class="sep"></span>
+      <span class="lbl">Core:</span><span id="cores" class="buttons"></span>
+    </div>
+    <div class="slider"><label for="L">L = <span id="Lv"></span></label><input id="L" type="range" min="1" max="3" step="any"></div>
+    <div class="slider"><label for="I">I<sub>dc</sub> = <span id="Iv"></span></label><input id="I" type="range" min="0" max="20" step="0.1"></div>
+    <div class="slider"><label for="dI">ΔI<sub>pp</sub> = <span id="dIv"></span></label><input id="dI" type="range" min="0.1" max="20" step="0.1"></div>
+    <div class="slider"><label for="F">f<sub>s</sub> = <span id="Fv"></span></label><input id="F" type="range" min="20" max="500" step="5"></div>
+    <div class="slider"><label for="Bm">B<sub>max</sub> = <span id="Bmv"></span></label><input id="Bm" type="range" min="0.15" max="0.38" step="0.01"></div>
+    <div class="slider"><label for="K">k<sub>cu</sub> = <span id="Kv"></span></label><input id="K" type="range" min="0.2" max="0.7" step="0.05"></div>
+    <div class="slider"><label for="N">N = <span id="Nv"></span></label><input id="N" type="range" min="1" max="150" step="1"></div>
+    <div class="buttons"><button id="bMin">N = N<sub>min</sub></button><button id="bOpt">N = optimum</button></div>
+  </div>
+
+  <div class="explain" id="explain"></div>
+  <div class="readout" id="out"></div>
+
+  <div class="quiz">
+    <h3>Check yourself <span id="qn"></span></h3>
+    <div class="q" id="qq"></div>
+    <div class="a" id="qa"></div>
+    <div class="row buttons"><button id="qshow">Show answer</button><button id="qnext">Next ▶</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MU0 = 4e-7 * Math.PI, MUR = 2000, BSAT = 0.39, RHO = 2.3e-8;
+  const KS = 2.1, AL = 1.4, BE = 2.5;   // Steinmetz: Pv [W/m^3] = KS f^AL Bhat^BE
+  // Approximate catalogue values (mm, mm^2). A: width, B: half height, C: depth, D: half window height,
+  // E: window outer width, F: centre leg width. Ae, le from typical datasheets.
+  const CORES = {
+    'E20': {name:'E20/10/6',  A:20, B:10,   C:5.9,  D:6.3,  E:14.0, F:5.2,  Ae:32,   le:46},
+    'E25': {name:'E25/13/7',  A:25, B:12.8, C:7.5,  D:8.7,  E:17.5, F:7.5,  Ae:52.5, le:57.5},
+    'E32': {name:'E32/16/9',  A:32, B:16.4, C:9.5,  D:11.5, E:22.7, F:9.5,  Ae:83,   le:74},
+    'E42': {name:'E42/21/15', A:42, B:21.2, C:15.2, D:14.8, E:29.5, F:12.2, Ae:178,  le:97},
+    'E55': {name:'E55/28/21', A:55, B:27.8, C:20.7, D:18.5, E:37.5, F:17.2, Ae:354,  le:124},
+  };
+  const $ = id => document.getElementById(id);
+  const LIn = $('L'), IIn = $('I'), dIIn = $('dI'), FIn = $('F'), BmIn = $('Bm'), KIn = $('K'), NIn = $('N');
+  const q = new URLSearchParams(location.search);
+  if (q.has('embed')) document.body.classList.add('embed');
+  if (q.get('view') === 'core' || q.get('view') === 'loss') document.body.classList.add('view-' + q.get('view'));
+  let coreKey = CORES[q.get('core')] ? q.get('core') : 'E32';
+  $('cores').innerHTML = Object.keys(CORES).map(k => `<button data-c="${k}">${k}</button>`).join('');
+  const setL = uH => LIn.value = Math.log10(uH);
+  setL(q.has('L') ? +q.get('L') : 100);
+  IIn.value = q.has('I') ? +q.get('I') : 5; dIIn.value = q.has('dI') ? +q.get('dI') : 1.5;
+  FIn.value = q.has('fs') ? +q.get('fs') : 100; BmIn.value = q.has('Bmax') ? +q.get('Bmax') : 0.3;
+  KIn.value = q.has('kcu') ? +q.get('kcu') : 0.5;
+  let autoN = !q.has('N') ? 'min' : q.get('N') === 'opt' ? 'opt' : q.get('N') === 'min' ? 'min' : null;
+  if (autoN === null) NIn.value = +q.get('N');
+  let playing = q.get('play') !== '0', ph = 0, last = null;
+
+  const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-size="${o.fs || 12}" fill="${o.c || 'var(--fg)'}" text-anchor="${o.a || 'start'}" font-weight="${o.w || 400}">${t}</text>`;
+  const line = (x1, y1, x2, y2, c, w = 1, d = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"${d ? ` stroke-dasharray="${d}"` : ''}/>`;
+  const fmt = (v, d = 2) => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(d > 1 ? 1 : 0) : v.toFixed(d);
+  const W = v => v >= 1 ? v.toFixed(2) + ' W' : (v * 1e3).toFixed(v >= 0.1 ? 0 : 1) + ' mW';
+
+  function geom(c) {
+    const w = (c.E - c.F) / 2, h = 2 * c.D;
+    return {w, h, Aw: w * h, MLT: 2 * (c.F + c.C) + Math.PI * w, Ve: c.Ae * c.le,
+      As: 2 * (c.A * 2 * c.B + c.A * c.C + 2 * c.B * c.C) / 100};   // As in cm^2
+  }
+  // losses for a given N (SI units inside)
+  function design(N, p) {
+    const {L, Idc, dI, f, Bmax, kcu, c, g0} = p;
+    const Ae = c.Ae * 1e-6, le = c.le * 1e-3;
+    const Ipk = Idc + dI / 2, Irms = Math.sqrt(Idc * Idc + dI * dI / 12);
+    const Bpk = L * Ipk / (N * Ae), dB = L * dI / (N * Ae), Bdc = L * Idc / (N * Ae);
+    const gap = MU0 * N * N * Ae / L - le / MUR;
+    const Acu = kcu * g0.Aw * 1e-6 / N, J = Irms / Acu;
+    const R = RHO * N * g0.MLT * 1e-3 / Acu;
+    const Pcu = Irms * Irms * R;
+    const Pv = KS * Math.pow(f, AL) * Math.pow(dB / 2, BE);
+    const Pfe = Pv * g0.Ve * 1e-9;
+    return {N, Ipk, Irms, Bpk, dB, Bdc, gap, Acu, J, R, Pcu, Pv, Pfe, P: Pcu + Pfe,
+      ok: Bpk <= Bmax && gap > 0};
+  }
+
+  let s = {};
+  function compute() {
+    const c = CORES[coreKey], g0 = geom(c);
+    const p = {L: Math.pow(10, +LIn.value) * 1e-6, Idc: +IIn.value, dI: +dIIn.value, f: +FIn.value * 1e3,
+      Bmax: +BmIn.value, kcu: +KIn.value, c, g0};
+    const Ae = c.Ae * 1e-6, le = c.le * 1e-3;
+    const Ipk = p.Idc + p.dI / 2;
+    const Nsat = Math.ceil(p.L * Ipk / (p.Bmax * Ae) - 1e-9);
+    const Ngap = Math.floor(Math.sqrt(p.L * le / (MU0 * MUR * Ae))) + 1;
+    const Nmin = Math.max(Nsat, Ngap, 1);
+    let opt = null;
+    for (let n = Nmin; n <= 400; n++) { const d = design(n, p); if (!opt || d.P < opt.P) opt = d; }
+    if (autoN === 'min') NIn.value = Math.min(150, Nmin);
+    if (autoN === 'opt' && opt) NIn.value = Math.min(150, opt.N);
+    const d = design(+NIn.value, p);
+    const delta = Math.sqrt(RHO / (Math.PI * p.f * MU0));
+    const dw = Math.sqrt(4 * d.Acu / Math.PI);
+    const Ap = g0.Aw * c.Ae * 1e-4;                       // cm^4
+    const Irms = d.Irms, ApReq = p.L * Ipk * Irms / (p.kcu * 4e6 * p.Bmax) * 1e8;   // J = 4 A/mm^2
+    const psi = d.P / g0.As, dT = 450 * Math.pow(psi, 0.826);
+    const gmm = d.gap * 1e3;
+    const Ffr = d.gap > 0 ? 1 + gmm / Math.sqrt(c.Ae) * Math.log(2 * g0.h / gmm) : 1;
+    s = {p, c, g0, d, Nmin, Nsat, Ngap, opt, delta, dw, Ap, ApReq, dT, gmm, Ffr};
+    ui(); drawLoss(); drawCore();
+  }
+
+  function ui() {
+    const {p, d, c} = s;
+    $('Lv').textContent = (p.L * 1e6).toFixed(p.L < 1e-4 ? 1 : 0) + ' µH';
+    $('Iv').textContent = p.Idc.toFixed(1) + ' A'; $('dIv').textContent = p.dI.toFixed(1) + ' A';
+    $('Fv').textContent = (p.f / 1e3).toFixed(0) + ' kHz'; $('Bmv').textContent = p.Bmax.toFixed(2) + ' T';
+    $('Kv').textContent = p.kcu.toFixed(2); $('Nv').textContent = d.N;
+    document.querySelectorAll('#cores button').forEach(b => b.classList.toggle('on', b.dataset.c === coreKey));
+    $('bMin').classList.toggle('on', autoN === 'min'); $('bOpt').classList.toggle('on', autoN === 'opt');
+    const skin = s.dw > 2 * s.delta;
+    const sat = d.Bpk > BSAT, overB = d.Bpk > p.Bmax, nogap = d.gap <= 0;
+    $('out').innerHTML = `
+      <div class="hd">Magnetic design</div>
+      <div><span class="k">Î = I<sub>dc</sub> + ΔI/2 =</span> ${d.Ipk.toFixed(2)} A, <span class="k">I<sub>rms</sub> =</span> ${d.Irms.toFixed(2)} A</div>
+      <div><span class="k">N<sub>min</sub> = ⌈L·Î/(B<sub>max</sub>A<sub>e</sub>)⌉ =</span> <b>${s.Nsat}</b>${s.Ngap > s.Nsat ? ` (gap needs N ≥ ${s.Ngap})` : ''}</div>
+      <div><span class="k">B̂ = L·Î/(N·A<sub>e</sub>) =</span> <span class="${sat ? 'warn' : overB ? 'warn' : ''}">${(d.Bpk * 1e3).toFixed(0)} mT</span>${sat ? ' <span class="warn">saturates</span>' : overB ? ' <span class="warn">&gt; B<sub>max</sub></span>' : ''}</div>
+      <div><span class="k">ΔB = L·ΔI/(N·A<sub>e</sub>) =</span> ${(d.dB * 1e3).toFixed(0)} mT pk-pk (B̂<sub>ac</sub> = ${(d.dB * 500).toFixed(0)} mT)</div>
+      <div><span class="k">gap g = μ<sub>0</sub>N²A<sub>e</sub>/L − l<sub>e</sub>/μ<sub>r</sub> =</span> ${nogap ? '<span class="warn">none possible: add turns</span>' : `<b>${s.gmm.toFixed(2)} mm</b>`}</div>
+      <div class="xtra"><span class="k">fringing factor (McLyman) ≈</span> ${s.Ffr.toFixed(2)}${s.Ffr > 1.3 ? ' <span class="warn">(L will be higher: widen the gap)</span>' : ''}</div>
+      <div class="hd">Winding</div>
+      <div><span class="k">A<sub>cu</sub> = k<sub>cu</sub>A<sub>w</sub>/N =</span> ${(d.Acu * 1e6).toFixed(2)} mm² (Ø ${(s.dw * 1e3).toFixed(2)} mm)</div>
+      <div><span class="k">J =</span> <span class="${d.J > 6e6 ? 'warn' : ''}">${(d.J / 1e6).toFixed(1)} A/mm²</span>, <span class="k">R<sub>dc</sub> =</span> ${(d.R * 1e3).toFixed(1)} mΩ</div>
+      <div><span class="k">skin depth δ =</span> ${(s.delta * 1e3).toFixed(2)} mm ${skin && p.dI > 0.05 * Math.max(p.Idc, 1e-3) ? '<span class="warn">Ø &gt; 2δ: use Litz / foil</span>' : '<span class="good">Ø ≤ 2δ</span>'}</div>
+      <div class="xtra"><span class="k">area product A<sub>w</sub>A<sub>e</sub> =</span> ${s.Ap.toFixed(2)} cm⁴ <span class="k">(needed at J = 4 A/mm²:</span> ${s.ApReq.toFixed(2)} cm⁴)</div>
+      <div class="hd">Losses (copper at DC resistance)</div>
+      <div><span class="k">P<sub>cu</sub> = I<sub>rms</sub>²R =</span> <b style="color:var(--cu)">${W(d.Pcu)}</b></div>
+      <div><span class="k">P<sub>fe</sub> = P<sub>v</sub>V<sub>e</sub> =</span> <b style="color:var(--fe)">${W(d.Pfe)}</b> (${(d.Pv / 1e3).toFixed(0)} kW/m³)</div>
+      <div><span class="k">total =</span> <b>${W(d.P)}</b>, <span class="k">ΔT ≈</span> ${s.dT.toFixed(0)} °C ${s.dT > 50 ? '<span class="warn">too hot</span>' : ''}</div>`;
+    let msg;
+    if (nogap) msg = `With N = ${d.N}, even the ungapped core gives less than ${(p.L * 1e6).toFixed(0)} µH. Add turns.`;
+    else if (sat) msg = `<span class="warn">The core saturates.</span> B̂ = ${(d.Bpk * 1e3).toFixed(0)} mT. Fewer turns need a bigger gap for the same L, and B = L·Î/(N·A<sub>e</sub>) rises. Use N ≥ ${s.Nmin} or a bigger core.`;
+    else if (overB) msg = `B̂ is above your design limit B<sub>max</sub> (margin for temperature and tolerance). Use N ≥ ${s.Nmin}.`;
+    else if (s.opt && s.opt.N === s.Nmin && d.Pcu > 3 * d.Pfe)
+      msg = `<b>Saturation-limited design.</b> The ripple is small, so core loss is tiny and copper loss dominates. You would like fewer turns, but B̂ sets N<sub>min</sub> = ${s.Nmin}. Typical for DC filter inductors.`;
+    else if (s.opt && s.opt.N > s.Nmin)
+      msg = `<b>Loss-limited design.</b> Large ΔB makes core loss matter. The optimum is N = ${s.opt.N} (P = ${W(s.opt.P)}), above N<sub>min</sub> = ${s.Nmin}. At the optimum P<sub>fe</sub> ≈ (2/β)·P<sub>cu</sub> = 0.8·P<sub>cu</sub>.`;
+    else if (s.opt && s.opt.N === s.Nmin && d.N === s.Nmin)
+      msg = `Core and copper loss are similar here, and the loss optimum falls at the saturation limit N<sub>min</sub> = ${s.Nmin}. Both limits apply at once.`;
+    else msg = `Pick N with the slider: more turns → lower B and core loss, but thinner wire and more copper loss.`;
+    if (s.dT > 60 && !sat && !nogap) msg += ` Temperature rise ≈ ${s.dT.toFixed(0)} °C: try the next core size.`;
+    $('explain').innerHTML = msg;
+  }
+
+  // ---------- loss vs N chart ----------
+  function drawLoss() {
+    const {p, Nmin, opt, d} = s;
+    const X0 = 48, X1 = 428, Y0 = 18, Y1 = 212;
+    const Nmax = Math.min(150, Math.max(40, Math.ceil(2.2 * Math.max(Nmin, opt ? opt.N : 0, d.N))));
+    const pts = []; for (let n = 1; n <= Nmax; n++) pts.push(design(n, p));
+    const vals = pts.flatMap(o => [o.Pcu, o.Pfe, o.P]).filter(v => v > 0);
+    const ref = opt ? opt.P : d.P;
+    let lo = Math.max(Math.min(...vals), ref / 300), hi = Math.min(Math.max(...vals), ref * 300);
+    lo = Math.pow(10, Math.floor(Math.log10(lo))); hi = Math.pow(10, Math.ceil(Math.log10(hi)));
+    const xs = n => X0 + (n - 1) / (Nmax - 1) * (X1 - X0);
+    const ys = v => { const t = (Math.log10(Math.max(v, lo)) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)); return Y1 - Math.min(1.02, t) * (Y1 - Y0); };
+    let h = '';
+    if (Nmin > 1) h += `<rect x="${X0}" y="${Y0}" width="${Math.max(0, xs(Math.min(Nmin, Nmax)) - X0)}" height="${Y1 - Y0}" fill="#fee2e2"/>`;
+    for (let e = Math.log10(lo); e <= Math.log10(hi) + 1e-9; e++) {
+      const v = Math.pow(10, e), y = ys(v);
+      h += line(X0, y, X1, y, 'var(--grid)') + T(X0 - 4, y + 4, v >= 1 ? v + ' W' : (v * 1e3) + ' mW', {a: 'end', fs: 11, c: 'var(--muted)'});
+    }
+    const st = nice(Nmax / 6);
+    for (let n = st; n <= Nmax; n += st) h += line(xs(n), Y1, xs(n), Y1 + 4, 'var(--muted)') + T(xs(n), Y1 + 16, n, {a: 'middle', fs: 11, c: 'var(--muted)'});
+    h += line(X0, Y1, X1, Y1, 'var(--muted)') + line(X0, Y0, X0, Y1, 'var(--muted)');
+    h += T((X0 + X1) / 2, Y1 + 32, 'number of turns N', {a: 'middle', c: 'var(--muted)'});
+    const path = (k, c, w) => `<polyline points="${pts.map(o => xs(o.N).toFixed(1) + ',' + ys(o[k]).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+    h += path('Pcu', 'var(--cu)', 2) + path('Pfe', 'var(--fe)', 2) + path('P', 'var(--tot)', 2.5);
+    if (Nmin > 1 && Nmin <= Nmax) h += T(X0 + 4, Y0 + 13, `N &lt; ${Nmin}`, {fs: 11, c: 'var(--sat)'});
+    if (opt && opt.N <= Nmax) {
+      h += `<circle cx="${xs(opt.N)}" cy="${ys(opt.P)}" r="5" fill="none" stroke="var(--ok)" stroke-width="2"/>`;
+      h += T(xs(opt.N), ys(opt.P) - 9, 'best', {a: 'middle', fs: 11, c: 'var(--ok)', w: 700});
+    }
+    if (d.N <= Nmax) {
+      h += line(xs(d.N), Y0, xs(d.N), Y1, d.ok ? 'var(--tot)' : 'var(--sat)', 1, '4 3');
+      h += `<circle cx="${xs(d.N)}" cy="${ys(d.P)}" r="4" fill="${d.ok ? 'var(--tot)' : 'var(--sat)'}"/>`;
+      h += T(Math.min(X1 - 2, xs(d.N) + 5), Y0 + 12, `N = ${d.N}`, {fs: 11, w: 700, a: xs(d.N) > X1 - 60 ? 'end' : 'start'});
+    }
+    $('loss').innerHTML = h;
+  }
+  function nice(v) { const e = Math.pow(10, Math.floor(Math.log10(v))), m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * e; }
+
+  // ---------- core drawing ----------
+  let coreStatic = '';
+  function drawCore() {
+    const {c, g0, d, gmm} = s;
+    const sc = Math.min(260 / c.A, 220 / (2 * c.B));
+    const W0 = c.A * sc, H0 = 2 * c.B * sc;
+    const ox = 14 + (260 - W0) / 2, oy = 14 + (220 - H0) / 2, cx = ox + W0 / 2, cy = oy + H0 / 2;
+    const wl = g0.w * sc, wh = g0.h * sc, Fw = c.F * sc, leg = (c.A - c.E) / 2 * sc;
+    const gpx = d.gap > 0 ? Math.max(2, Math.min(gmm * sc, wh * 0.4)) : 0;
+    const Bn = Math.min(1.2, d.Bpk / BSAT);
+    const fill = d.Bpk > BSAT ? '#fca5a5' : `rgb(${Math.round(203 - 110 * Bn)},${Math.round(213 - 90 * Bn)},${Math.round(225 - 20 * Bn)})`;
+    let h = '';
+    // core: outer rect minus windows, centre leg split by gap
+    const winL = ox + leg, winR = cx + Fw / 2, winT = cy - wh / 2;
+    h += `<path d="M${ox},${oy}h${W0}v${H0}h${-W0}z M${winL},${winT}v${wh}h${wl}v${-wh}z M${winR},${winT}v${wh}h${wl}v${-wh}z" fill="${fill}" fill-rule="evenodd" stroke="#334155"/>`;
+    if (gpx) h += `<rect x="${cx - Fw / 2 - 0.5}" y="${cy - gpx / 2}" width="${Fw + 1}" height="${gpx}" fill="#fff"/>` +
+      line(cx - Fw / 2, cy - gpx / 2, cx + Fw / 2, cy - gpx / 2, '#334155') + line(cx - Fw / 2, cy + gpx / 2, cx + Fw / 2, cy + gpx / 2, '#334155');
+    h += line(ox - 4, cy, ox + leg + 2, cy, '#94a3b8', 0.8, '2 2') + line(ox + W0 - leg - 2, cy, ox + W0 + 4, cy, '#94a3b8', 0.8, '2 2');
+    // flux loops
+    const op = Math.min(1, 0.25 + 0.75 * Math.min(1, d.Bpk / BSAT));
+    const yoke = winT - oy;
+    for (const k of [0.3, 0.72]) for (const [wx, li, ri] of [[winL, leg, Fw / 2], [winR, Fw / 2, leg]]) {
+      const x1 = wx - k * li, x2 = wx + wl + k * ri, y1 = winT - k * yoke, y2 = winT + wh + k * yoke, r = 3;
+      h += `<rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" rx="${r}" fill="none" stroke="var(--flux)" stroke-width="1.3" opacity="${op}"/>`;
+    }
+    // fringing arcs at the gap
+    if (gpx) {
+      const r = Math.min(wl * 0.45, 3 + gmm * sc * 1.2);
+      for (const side of [-1, 1]) {
+        const x = cx + side * Fw / 2;
+        h += `<path d="M${x},${cy - gpx / 2 - r * 0.7} Q${x + side * r},${cy} ${x},${cy + gpx / 2 + r * 0.7}" fill="none" stroke="var(--flux)" stroke-width="1.1" opacity="${op}"/>`;
+        h += `<path d="M${x},${cy - gpx / 2 - r * 0.35} Q${x + side * r * 0.55},${cy} ${x},${cy + gpx / 2 + r * 0.35}" fill="none" stroke="var(--flux)" stroke-width="1.1" opacity="${op}"/>`;
+      }
+      h += T(cx, oy + H0 + 14, `centre-leg air gap g = ${gmm.toFixed(2)} mm`, {a: 'middle', fs: 11, w: 700});
+    }
+    // turns
+    const N = d.N, dw = s.dw * 1e3 * sc;
+    const cols = Math.max(1, Math.floor(Math.sqrt(N * wl / wh) + 1e-9)), rows = Math.ceil(N / cols);
+    const px = wl / cols, py = wh / rows, rr = Math.max(0.8, Math.min(dw / 2, px / 2 - 0.2, py / 2 - 0.2));
+    for (const [x0, mark] of [[winL, 'x'], [winR, 'o']]) {
+      for (let i = 0; i < N; i++) {
+        const col = Math.floor(i / rows), row = i % rows;
+        const x = mark === 'x' ? x0 + wl - px * (col + 0.5) : x0 + px * (col + 0.5);
+        const y = winT + py * (row + 0.5);
+        h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(2)}" fill="#fdba74" stroke="#c2410c" stroke-width="${rr > 3 ? 0.8 : 0.4}"/>`;
+        if (rr > 4) h += mark === 'x'
+          ? line(x - rr * .5, y - rr * .5, x + rr * .5, y + rr * .5, '#7c2d12', 0.8) + line(x - rr * .5, y + rr * .5, x + rr * .5, y - rr * .5, '#7c2d12', 0.8)
+          : `<circle cx="${x}" cy="${y}" r="${rr * .22}" fill="#7c2d12"/>`;
+      }
+    }
+    h += T(cx, oy - 3, `${c.name}: A<tspan dy="3" font-size="75%">e</tspan><tspan dy="-3"> = ${c.Ae} mm², l</tspan><tspan dy="3" font-size="75%">e</tspan><tspan dy="-3"> = ${c.le} mm, A</tspan><tspan dy="3" font-size="75%">w</tspan><tspan dy="-3"> = ${g0.Aw.toFixed(0)} mm²</tspan>`, {a: 'middle', fs: 11, c: 'var(--muted)'});
+    if (d.Bpk > BSAT) h += T(cx, oy + H0 + 28, 'SATURATED', {a: 'middle', fs: 12, w: 700, c: 'var(--sat)'});
+    coreStatic = h;
+    drawGauge();
+  }
+  // flux-density gauge with moving operating point
+  function drawGauge() {
+    const {d, p} = s;
+    const gx = 330, gy0 = 30, gy1 = 220, Bt = 0.45, ys = b => gy1 - Math.min(1, Math.max(0, b / Bt)) * (gy1 - gy0);
+    const Bmin = d.Bpk - d.dB;
+    let h = coreStatic;
+    h += T(gx + 12, 18, 'B (T)', {a: 'middle', fs: 11, c: 'var(--muted)'});
+    h += `<rect x="${gx}" y="${gy0}" width="24" height="${gy1 - gy0}" fill="#f1f5f9" stroke="#cbd5e1"/>`;
+    for (const b of [0, 0.1, 0.2, 0.3, 0.4]) h += line(gx - 3, ys(b), gx, ys(b), 'var(--muted)') + T(gx - 5, ys(b) + 4, b.toFixed(1), {a: 'end', fs: 10, c: 'var(--muted)'});
+    h += `<rect x="${gx + 2}" y="${ys(d.Bpk)}" width="20" height="${Math.max(1.5, ys(Bmin) - ys(d.Bpk))}" fill="var(--flux)" opacity=".55"/>`;
+    if (Bmin > 0.002) h += `<rect x="${gx + 2}" y="${ys(Bmin)}" width="20" height="${gy1 - ys(Bmin)}" fill="var(--flux)" opacity=".18"/>`;
+    h += line(gx - 6, ys(BSAT), gx + 30, ys(BSAT), 'var(--sat)', 1.5) + T(gx + 33, ys(BSAT) + 4, 'B<tspan dy="3" font-size="75%">sat</tspan>', {fs: 11, c: 'var(--sat)'});
+    h += line(gx - 6, ys(p.Bmax), gx + 30, ys(p.Bmax), 'var(--sat)', 1, '4 3') + T(gx + 33, ys(p.Bmax) + 4, 'B<tspan dy="3" font-size="75%">max</tspan>', {fs: 11, c: 'var(--sat)'});
+    const tri = ph < 0.5 ? ph * 2 : 2 - ph * 2;
+    const b = Bmin + d.dB * tri;
+    h += `<circle cx="${gx + 12}" cy="${ys(b)}" r="5" fill="var(--flux)" stroke="#fff" stroke-width="1.5"/>`;
+    const yB = Math.abs(ys(d.Bpk) - ys(p.Bmax)) < 11 ? ys(d.Bpk) + 14 : Math.abs(ys(d.Bpk) - ys(BSAT)) < 11 ? ys(d.Bpk) + 14 : ys(d.Bpk) + 4;
+    h += T(gx + 33, yB, '<tspan font-weight="700">B̂</tspan>', {fs: 11, c: 'var(--flux)'});
+    if (d.Bdc > 0.005 && d.dB > 0) h += T(gx + 12, gy1 + 14, `ΔB = ${(d.dB * 1e3).toFixed(0)} mT`, {a: 'middle', fs: 10, c: 'var(--muted)'});
+    $('core').innerHTML = h;
+  }
+
+  function frame(t) {
+    if (last != null && playing) ph = (ph + (t - last) / 1600) % 1;
+    last = t; if (playing) drawGauge();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- events ----------
+  const manualN = () => { autoN = null; compute(); };
+  [LIn, IIn, dIIn, FIn, BmIn, KIn].forEach(el => el.addEventListener('input', compute));
+  NIn.addEventListener('input', manualN);
+  $('cores').addEventListener('click', e => { const k = e.target.closest('button')?.dataset.c; if (k) { coreKey = k; compute(); } });
+  $('bMin').onclick = () => { autoN = 'min'; compute(); };
+  $('bOpt').onclick = () => { autoN = 'opt'; compute(); };
+  const preset = (o) => { setL(o.L); IIn.value = o.I; dIIn.value = o.dI; FIn.value = o.f; coreKey = o.c; autoN = o.n; compute(); };
+  $('pA').onclick = () => preset({L: 100, I: 5, dI: 1.5, f: 100, c: 'E32', n: 'min'});
+  $('pB').onclick = () => preset({L: 100, I: 4, dI: 8, f: 100, c: 'E32', n: 'opt'});
+  $('pC').onclick = () => preset({L: 300, I: 0, dI: 4, f: 50, c: 'E25', n: 'opt'});
+
+  // ---------- quiz ----------
+  const QZ = [
+    ['Press <b>Buck filter</b>. Copper loss is many times the core loss, yet the design sits at N<sub>min</sub>. Why not use fewer turns to cut copper loss?',
+     'Fewer turns need a larger gap for the same L, and B̂ = L·Î/(N·A<sub>e</sub>) rises above B<sub>max</sub>. With a small ripple the design is <b>saturation-limited</b>: B̂ sets N, not losses. Move N below N<sub>min</sub> and watch the gauge.'],
+    ['Keep N fixed and double the air gap. What happens to L, and how many turns would restore it?',
+     'The gap dominates the reluctance (g ≫ l<sub>e</sub>/μ<sub>r</sub>), so L ≈ μ<sub>0</sub>N²A<sub>e</sub>/g roughly halves. L ∝ N², so √2 ≈ 1.41× more turns restore it.'],
+    ['A DC inductor needs an air gap, but a ferrite forward-converter transformer usually does not. Why?',
+     'The inductor stores ½LI² and the energy density B²/(2μ) is highest where μ is lowest: the gap holds most of the energy and keeps B below B<sub>sat</sub> at full DC current. In a transformer the primary and secondary ampere-turns cancel and only the small magnetising current sets B.'],
+    ['Press <b>High ripple (BCM)</b>: ΔI = 2·I<sub>dc</sub>, boundary conduction. Compare P<sub>fe</sub> and P<sub>cu</sub>. What ratio does theory predict at the optimum?',
+     'With wire filling the window, P<sub>cu</sub> ∝ N² and P<sub>fe</sub> ∝ N<sup>−β</sup>. Setting dP/dN = 0 gives P<sub>fe</sub> = (2/β)·P<sub>cu</sub> = 0.8·P<sub>cu</sub> for β = 2.5. The two losses are similar but not exactly equal.'],
+    ['In a buck converter, doubling f<sub>s</sub> lets you halve L for the same ΔI. What happens to N<sub>min</sub> and to the core size you need?',
+     'N<sub>min</sub> ∝ L·Î halves. The area product A<sub>w</sub>A<sub>e</sub> ∝ L·Î·I<sub>rms</sub>/(k<sub>cu</sub>JB<sub>max</sub>) also halves, so a smaller core fits (try E25 at 50 µH). The limit is core loss: P<sub>v</sub> rises with f<sup>1.4</sup>, which is why high-frequency designs use a lower B̂.'],
+    ['Use the <b>High ripple (BCM)</b> preset and look at the skin-depth line. Why is the DC-resistance copper loss here an underestimate?',
+     'At 100 kHz δ ≈ 0.24 mm, but the round wire is about 1.8 mm thick. The 8 A pk-pk ripple flows near the wire surface and the proximity effect between layers adds more loss. Use Litz wire or foil. The winding-loss explorer shows how big the effect is.'],
+  ];
+  let qi = 0;
+  function showQ() { $('qn').textContent = `(${qi + 1}/${QZ.length})`; $('qq').innerHTML = QZ[qi][0]; $('qa').innerHTML = '<span class="ans">Answer: </span>' + QZ[qi][1]; $('qa').style.display = 'none'; }
+  $('qshow').onclick = () => $('qa').style.display = 'block';
+  $('qnext').onclick = () => { qi = (qi + 1) % QZ.length; showQ(); };
+  showQ();
+
+  compute();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
