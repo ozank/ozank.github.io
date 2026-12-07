@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reluctance Motor Explorer</title>
+<link href="https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2937; --muted:#6b7280; --grid:#e5e7eb; --panel:#f8fafc;
+    --i:#2563eb; --L:#6b7280; --T:#b91c1c; --avg:#16a34a; --flux:#7c3aed; --cu:#b45309; --ok:#047857; --warn:#b91c1c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:940px;margin:0 auto;padding:6px 14px 10px}
+  header h1{font-family:'Yanone Kaffeesatz',sans-serif;font-weight:400;font-size:30px;margin:2px 0 0}
+  header p{margin:0 0 4px;color:var(--muted)}
+  svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+  svg text{pointer-events:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .figs{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"geo right";gap:4px 16px;align-items:start}
+  #geo{grid-area:geo} #right{grid-area:right}
+  .panel-t{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:2px 0 0}
+  .controls{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-top:6px}
+  .slider{display:flex;align-items:center;gap:8px;flex:1 1 260px;min-width:0}
+  .slider label{white-space:nowrap;font-weight:600;min-width:128px}
+  .slider input{flex:1;min-width:0;accent-color:#374151}
+  .buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .buttons .lbl{font-size:12px;color:var(--muted);margin-right:-2px}
+  button{font:inherit;font-size:13px;padding:4px 11px;border:1px solid #d1d5db;border-radius:6px;
+    background:#fff;color:var(--fg);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:hover{background:#f3f4f6}
+  button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  input[type=range]{height:28px;touch-action:pan-y}
+  .readout{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;font-size:13px;margin-top:6px;
+    background:var(--panel);padding:7px 11px;border-radius:8px;border:1px solid var(--grid)}
+  .readout .k{color:var(--muted)}
+  .readout .full{grid-column:1/-1}
+  .quiz{margin-top:10px;background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:7px 11px}
+  .quiz h3{margin:0 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .quiz .q{font-weight:600}
+  .quiz .a{margin-top:4px;color:var(--ok);display:none}
+  .quiz .row{display:flex;gap:6px;margin-top:6px}
+  #rotor{cursor:grab;touch-action:none}
+  #rotor.drag{cursor:grabbing}
+  .hidden{display:none !important}
+  .embed-only{display:none}
+  body.embed .embed-only{display:inline}
+
+  /* embedded in a slide (iframe ~800 × 480) */
+  body.embed header, body.embed .quiz, body.embed .panel-t, body.embed .hide-embed{display:none}
+  body.embed .wrap{padding:0 6px 2px}
+  body.embed .figs{gap:0 10px}
+  body.embed .controls{gap:0 16px;margin-top:0}
+  body.embed .slider label{font-size:13px;min-width:112px}
+  body.embed .slider input{height:22px}
+  body.embed .buttons{gap:4px}
+  body.embed button{font-size:12px;padding:2px 8px}
+  body.embed .readout{margin-top:2px;padding:4px 9px;font-size:12.5px}
+
+  @media (max-width:700px){
+    .wrap{display:flex;flex-direction:column;padding:4px 8px 14px}
+    .figs{display:contents}
+    header{order:0} #geo{order:1} .controls{order:2} #right{order:3} .quiz{order:4}
+    header h1{font-size:26px}
+    .panel-t{margin-top:10px}
+    .controls{gap:6px;margin-top:4px}
+    .slider{flex:1 1 100%}
+    .slider label{min-width:122px;font-size:15px}
+    input[type=range]{height:36px}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:26px;height:26px}
+    .buttons{width:100%}
+    .buttons button{flex:1;min-height:42px;font-size:14px;padding:6px 4px}
+    .buttons .lbl{width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Reluctance Motor Explorer</h1>
+    <p>Single-phase reluctance motor: one coil and an iron rotor with no winding and no magnet. The rotor shape decides how the inductance L(θ) changes with angle, and the torque is T = ½ i² dL/dθ. Pick a rotor shape and a current type, and drag the rotor.</p>
+  </header>
+
+  <div class="figs">
+    <div id="geo">
+      <div class="panel-t">Side view: θ clockwise from the stator axis. Flux: <span style="color:#2563eb">weak</span> → <span style="color:#dc2626">strong</span></div>
+      <svg id="svgG" viewBox="0 0 400 290" role="img" aria-label="C-core stator with coil and a two-pole iron rotor"></svg>
+    </div>
+    <div id="right">
+      <div class="panel-t" id="plotT"></div>
+      <svg id="svgP" viewBox="0 0 400 262" role="img" aria-label="Inductance, current and torque plots"></svg>
+      <div class="readout" id="out"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="buttons">
+      <span class="lbl">Rotor:</span>
+      <button id="rSin">Sinusoidal</button><button id="rBar">Bar</button><button id="rWide">Wide bar</button><button id="rRound">Round</button>
+    </div>
+    <div class="buttons">
+      <span class="lbl">Coil current:</span>
+      <button id="mDC">DC</button><button id="mAC">AC sine</button><button id="mPU">Pulsed (switched)</button>
+      <button id="play">▶ Play</button>
+    </div>
+    <div class="slider" id="sTh"><label for="iTh">θ = <span id="vTh"></span></label><input id="iTh" type="range" min="-180" max="180" step="1"></div>
+    <div class="slider"><label for="iI"><span id="lI">I</span> = <span id="vI"></span></label><input id="iI" type="range" min="0" max="10" step="0.5"></div>
+    <div class="slider" id="sN"><label for="iN">ω<sub>m</sub>/ω = <span id="vN"></span></label><input id="iN" type="range" min="0" max="2" step="0.05"></div>
+    <div class="slider" id="sDl"><label for="iDl">δ = <span id="vDl"></span></label><input id="iDl" type="range" min="-180" max="180" step="5"></div>
+    <div class="slider" id="sOn"><label for="iOn">θ<sub>on</sub> = <span id="vOn"></span></label><input id="iOn" type="range" min="-180" max="180" step="5"></div>
+  </div>
+
+  <div class="quiz">
+    <h3>Check yourself <span id="qn"></span></h3>
+    <div class="q" id="qq"></div>
+    <div class="a" id="qa"></div>
+    <div class="row buttons"><button id="qshow">Show answer</button><button id="qnext">Next ▶</button></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  if (q.has('embed')) document.body.classList.add('embed');
+  const C = {i:'#2563eb', L:'#6b7280', T:'#b91c1c', avg:'#16a34a', flux:'#7c3aed', cu:'#b45309', iron:'#94a3b8',
+             rotor:'#64748b', grid:'#e5e7eb', mut:'#6b7280', fg:'#1f2937', ok:'#047857'};
+  const RAD = Math.PI / 180;
+
+  const iTh = $('iTh'), iI = $('iI'), iN = $('iN'), iDl = $('iDl'), iOn = $('iOn');
+  const num = (k, def) => (q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : def);
+  iTh.value = num('th', 30); iI.value = num('I', 5); iN.value = num('n', 1); iDl.value = num('d', -45); iOn.value = num('on', -90);
+  let mode = ({ac: 'ac', pulse: 'pu', pu: 'pu'})[q.get('mode')] || 'dc';
+  const RKEYS = {sin: 'Sin', bar: 'Bar', wide: 'Wide', round: 'Round'};
+  let rotorType = q.get('rotor') in RKEYS ? q.get('rotor') : 'sin';
+  let playing = true, phi = 0, lastT = null, dcTh = 0;                 // phi: ωt (AC) or rotor angle (pulsed), degrees
+  const SPEED = 120;                                          // animation, degrees per second
+
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(svgNS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(parent, x, y, s, attrs = {}) {
+    const t = el('text', Object.assign({x, y, 'font-size': 11, fill: C.mut}, attrs), parent);
+    t.innerHTML = s; return t;
+  }
+  function fmt(x, d = 3) {
+    if (!isFinite(x)) return '—';
+    if (Math.abs(x) < 5e-4) return '0';
+    if (Math.abs(x) >= 1000) return Math.round(x).toLocaleString('en-US');
+    return (+x.toPrecision(d)).toString();
+  }
+  function nice(x) {
+    if (!(x > 0)) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(x)));
+    for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= x * 0.999) return m * p;
+    return 10 * p;
+  }
+  const wrap180 = a => { a = ((a + 180) % 360 + 360) % 360 - 180; return a === -180 ? 180 : a; };
+  const wrap90 = a => { a = ((a + 90) % 180 + 180) % 180 - 90; return a; };
+
+  // ---------- rotor shapes → L(θ) ----------
+  // All salient rotors: L = 120 mH aligned, 40 mH unaligned (fringing ignored). Stator pole arc 50°.
+  const LMAX = 0.120, LMIN = 0.040, BS = 50;
+  const SHAPES = {
+    sin:   {name: 'Sinusoidal-gap rotor', note: 'The gap grows away from the rotor axis as g(φ) = g<sub>min</sub>(1+k)/(1 + k cos 2φ), k = 0.57, so 1/g varies as cos 2φ. Summed over the stator pole this gives exactly L(θ) = L₀ + L₂ cos 2θ (80 + 40 cos 2θ mH). Gap drawn larger than scale.',
+            L: th => (LMAX + LMIN) / 2 + (LMAX - LMIN) / 2 * Math.cos(2 * th * RAD)},
+    bar:   {name: 'Bar (pole arc = stator arc, 50°)', br: 50, note: 'Ideal model: flux crosses only where the poles overlap, plus a constant 40 mH. L is proportional to the overlap: a triangle. Torque is constant while the overlap changes, and zero when the poles do not overlap.'},
+    wide:  {name: 'Wide bar (pole arc 80°)', br: 80, note: 'The rotor pole is wider than the stator pole: L stays at its maximum for ±15° around alignment (a trapezoid), so there is a dead zone with no torque.'},
+    round: {name: 'Round rotor', note: 'The rotor looks the same from every angle, so L does not change with θ. L is large (120 mH), but dL/dθ = 0: no torque.',
+            L: () => LMAX},
+  };
+  function overlapL(th, br) {
+    const t = wrap90(th), h = Math.min(t + br / 2, BS / 2) - Math.max(t - br / 2, -BS / 2);
+    return LMIN + (LMAX - LMIN) * Math.max(0, h) / Math.min(BS, br);
+  }
+  // tables for fast evaluation: L and dL/dθ (H/rad) every 0.1°, period 180°
+  let LT = [], DT = [];
+  function buildTables() {
+    const sh = SHAPES[rotorType], f = sh.L || (th => overlapL(th, sh.br));
+    LT = []; DT = [];
+    for (let k = 0; k < 1800; k++) {
+      const th = k / 10;
+      LT.push(f(th));
+      DT.push((f(th + 0.01) - f(th - 0.01)) / (0.02 * RAD));
+    }
+  }
+  const idx = th => { let k = Math.round((((th % 180) + 180) % 180) * 10); return k >= 1800 ? 0 : k; };
+  const Lof = th => LT[idx(th)];
+  const dLof = th => DT[idx(th)];
+  const Tof = (i, th) => 0.5 * i * i * dLof(th);
+
+  function state(ph) {
+    const I = +iI.value;
+    if (mode === 'dc') { const th = +iTh.value; return {th, i: I, T: Tof(I, th)}; }
+    if (mode === 'ac') {
+      const th = wrap180(+iN.value * ph + +iDl.value), i = I * Math.cos(ph * RAD);
+      return {th, i, T: Tof(i, th)};
+    }
+    const th = wrap180(ph), on = ((th - +iOn.value) % 180 + 180) % 180 < 90, i = on ? I : 0;   // on for 90° after θ_on, twice per turn
+    return {th, i, T: Tof(i, th)};
+  }
+  let AVG = 0;
+  function computeAvg() {
+    const I = +iI.value;
+    if (mode === 'dc') { AVG = Tof(I, +iTh.value); return; }
+    if (mode === 'pu') { const on = +iOn.value; AVG = I * I * (Lof(on + 90) - Lof(on)) / (2 * Math.PI); return; }
+    const n = +iN.value, d = +iDl.value, K = 400;              // average over many electrical cycles
+    let s = 0, cnt = 0;
+    for (let ph = 0; ph < 360 * K; ph += 1) { const c = Math.cos(ph * RAD); s += 0.5 * I * I * c * c * dLof(n * ph + d); cnt++; }
+    AVG = s / cnt;
+    const Tpk = I * I * Math.max(...DT.map(Math.abs)) / 2;
+    if (Math.abs(AVG) < 0.004 * Math.max(Tpk, 1e-9)) AVG = 0;
+  }
+
+  // ---------- geometry ----------
+  const svgG = $('svgG'), CX = 300, CY = 150, RR = 56, RP = 62, PW = RP * Math.sin(BS / 2 * RAD);
+  const gStatic = el('g', {}, svgG);
+  const yA = CY - Math.sqrt(RP * RP - PW * PW), yB = CY + Math.sqrt(RP * RP - PW * PW);
+  // one closed outline (no overlapping sub-paths, so no seams)
+  el('path', {d: `M30,20H${CX + PW}V${yA}A${RP},${RP} 0 0 0 ${CX - PW},${yA}V60H80V240H${CX - PW}V${yB}` +
+    `A${RP},${RP} 0 0 0 ${CX + PW},${yB}V280H30Z`, fill: C.iron}, gStatic);
+  for (let k = 0; k < 9; k++) {
+    const y = 96 + k * 13;
+    el('path', {d: `M20,${y + 5}L90,${y - 3}`, stroke: C.cu, 'stroke-width': 5.5, 'stroke-linecap': 'round'}, gStatic);
+  }
+  txt(gStatic, 98, 104, 'coil', {fill: C.cu, 'font-weight': 700, 'font-size': 12});
+  const gFlux = el('g', {'pointer-events': 'none'}, svgG);
+  el('line', {x1: CX, x2: CX, y1: 4, y2: 286, stroke: C.fg, 'stroke-width': 1, 'stroke-dasharray': '6 4', 'pointer-events': 'none'}, svgG);
+  txt(svgG, CX + 5, 12, 'stator axis', {'font-size': 10});
+  const rotor = el('g', {id: 'rotor'}, svgG);
+  function buildRotor() {
+    rotor.innerHTML = '';
+    const sh = SHAPES[rotorType];
+    if (rotorType === 'sin') {
+      const k = 0.5696, g0 = 5; let d = '';
+      for (let a = 0; a < 360; a += 2) {
+        const r = RP - g0 * (1 + k) / (1 + k * Math.cos(2 * a * RAD));
+        d += (d ? 'L' : 'M') + (CX + r * Math.sin(a * RAD)).toFixed(2) + ',' + (CY - r * Math.cos(a * RAD)).toFixed(2);
+      }
+      el('path', {d: d + 'Z', fill: C.rotor}, rotor);
+    } else if (rotorType === 'round') {
+      el('circle', {cx: CX, cy: CY, r: RR, fill: C.rotor}, rotor);
+    } else {
+      const HW = RR * Math.sin(sh.br / 2 * RAD), h = Math.sqrt(RR * RR - HW * HW);
+      el('path', {d: `M${CX - HW},${CY + h}L${CX - HW},${CY - h}A${RR},${RR} 0 0 1 ${CX + HW},${CY - h}` +
+        `L${CX + HW},${CY + h}A${RR},${RR} 0 0 1 ${CX - HW},${CY + h}Z`, fill: C.rotor}, rotor);
+    }
+    el('line', {x1: CX, x2: CX, y1: CY - RR - 12, y2: CY + RR + 12, stroke: rotorType === 'round' ? '#cbd5e1' : '#fff', 'stroke-width': 1, 'stroke-dasharray': '5 3'}, rotor);
+    el('circle', {cx: CX, cy: CY, r: 3, fill: '#fff'}, rotor);
+    el('circle', {cx: CX, cy: CY, r: RR + 14, fill: 'transparent'}, rotor);   // larger touch target
+  }
+  const gAng = el('g', {'pointer-events': 'none'}, svgG), gTq = el('g', {'pointer-events': 'none'}, svgG);
+  svgG.insertBefore(gFlux, gAng);                            // flux lines above the rotor, below the labels
+  const iLbl = txt(svgG, 6, 86, '', {fill: C.fg, 'font-weight': 600, 'font-size': 12});
+  const LLbl = txt(svgG, 98, 152, '', {'font-size': 11});
+  const posLbl = txt(svgG, 98, 168, '', {'font-size': 11, 'font-weight': 600});
+
+  // ---------- flux lines ----------
+  // Rotor surface radius at angle ψ from the rotor axis (drawing units; pole faces at radius RP).
+  function rotorR(psi) {
+    if (rotorType === 'round') return RR;
+    const p = wrap90(psi) * RAD;
+    if (rotorType === 'sin') { const k = 0.5696; return RP - 5 * (1 + k) / (1 + k * Math.cos(2 * p)); }
+    const HW = RR * Math.sin(SHAPES[rotorType].br / 2 * RAD), sp = Math.abs(Math.sin(p));
+    return sp * RR <= HW ? RR : HW / sp;
+  }
+  // Field solution (2D, iron μ → ∞): magnetic scalar potential Ω = +1 on the top iron, −1 on the bottom iron,
+  // 0 on the rotor (by symmetry), and falling linearly along the coil side of the left limb; Laplace in the air.
+  // Flux lines = field lines of −∇Ω, seeded at equal shares of the flux entering the rotor, so fringing shows up.
+  const GX0 = 82, GY0 = 50, GH = 2, NX = 156, NY = 101, NFL = 10;
+  const typ = new Uint8Array(NX * NY), OM = {}, FCACHE = new Map();
+  function inTopIron(x, y) {
+    if (y < 20) return false;
+    if (y <= 60) return x <= CX + PW;
+    if (Math.abs(x - CX) > PW || y >= CY) return false;
+    return y <= CY - Math.sqrt(RP * RP - (x - CX) ** 2);
+  }
+  function inRotor(x, y, th) {
+    const dx = x - CX, dy = y - CY, st = Math.sin(th * RAD), ct = Math.cos(th * RAD);
+    const along = dx * st - dy * ct, perp = dx * ct + dy * st, r = Math.hypot(dx, dy);
+    if (rotorType === 'round') return r <= RR;
+    if (rotorType === 'sin') return r <= rotorR(Math.atan2(perp, along) / RAD);
+    return Math.abs(perp) <= RR * Math.sin(SHAPES[rotorType].br / 2 * RAD) && r <= RR;
+  }
+  function solveField(th) {
+    let om = OM[rotorType];
+    if (!om) { om = OM[rotorType] = new Float32Array(NX * NY); }
+    for (let jy = 0; jy < NY; jy++) for (let ix = 0; ix < NX; ix++) {
+      const x = GX0 + ix * GH, y = GY0 + jy * GH, k = jy * NX + ix;
+      const t = inTopIron(x, y) ? 1 : inTopIron(x, 2 * CY - y) ? 2 : x <= 82 ? 4 : inRotor(x, y, th) ? 3 : 0;
+      typ[k] = t; if (t === 1) om[k] = 1; else if (t === 2) om[k] = -1; else if (t === 3) om[k] = 0; else if (t === 4) om[k] = 1 - 2 * (y - 60) / 180;
+    }
+    for (let it = 0; it < 700; it++) {
+      let dmax = 0;
+      for (let jy = 0; jy < NY; jy++) for (let ix = 0; ix < NX; ix++) {
+        const k = jy * NX + ix; if (typ[k]) continue;
+        const l = ix > 0 ? om[k - 1] : om[k], r = ix < NX - 1 ? om[k + 1] : om[k];
+        const u = jy > 0 ? om[k - NX] : om[k], d = jy < NY - 1 ? om[k + NX] : om[k];
+        const nv = om[k] + 1.9 * ((l + r + u + d) / 4 - om[k]);
+        const dd = Math.abs(nv - om[k]); if (dd > dmax) dmax = dd; om[k] = nv;
+      }
+      if (dmax < 2e-5) break;
+    }
+    return om;
+  }
+  function fieldLines(th) {
+    const key = rotorType + '|' + th;
+    if (FCACHE.has(key)) return FCACHE.get(key);
+    const om = solveField(th);
+    const val = (x, y) => {                                   // bilinear Ω
+      let fx = (x - GX0) / GH, fy = (y - GY0) / GH;
+      fx = Math.max(0, Math.min(NX - 1.001, fx)); fy = Math.max(0, Math.min(NY - 1.001, fy));
+      const i0 = Math.floor(fx), j0 = Math.floor(fy), a = fx - i0, b = fy - j0, k = j0 * NX + i0;
+      return om[k] * (1 - a) * (1 - b) + om[k + 1] * a * (1 - b) + om[k + NX] * (1 - a) * b + om[k + NX + 1] * a * b;
+    };
+    const tAt = (x, y) => {
+      const ix = Math.round((x - GX0) / GH), jy = Math.round((y - GY0) / GH);
+      if (ix < 0 || ix >= NX || jy < 0 || jy >= NY) return -1;
+      return typ[jy * NX + ix];
+    };
+    // flux leaving each rotor boundary node
+    const bnd = [];
+    for (let jy = 1; jy < NY - 1; jy++) for (let ix = 1; ix < NX - 1; ix++) {
+      const k = jy * NX + ix; if (typ[k] !== 3) continue;
+      let f = 0, air = false;
+      for (const n of [k - 1, k + 1, k - NX, k + NX]) if (typ[n] === 0) { f += om[n]; air = true; }
+      if (!air) continue;
+      const x = GX0 + ix * GH, y = GY0 + jy * GH;
+      bnd.push({x, y, f, a: Math.atan2(x - CX, -(y - CY))});
+    }
+    function seeds(sign) {
+      const list = bnd.filter(b => b.f * sign > 0).sort((p, q) => sign > 0 ? p.a - q.a : wrap180(p.a / RAD + 180) - wrap180(q.a / RAD + 180));
+      const tot = list.reduce((s, b) => s + Math.abs(b.f), 0), out = [];
+      let c = 0, n = 0;
+      for (const b of list) {
+        const c1 = c + Math.abs(b.f);
+        while (n < NFL && tot * (n + 0.5) / NFL <= c1) {
+          const r = Math.hypot(b.x - CX, b.y - CY) || 1;
+          out.push({x: b.x + 2 * (b.x - CX) / r, y: b.y + 2 * (b.y - CY) / r}); n++;
+        }
+        c = c1;
+      }
+      return out;
+    }
+    function trace(p, sign, target) {
+      const pts = [[p.x, p.y]]; let x = p.x, y = p.y;
+      const g = (x, y) => { const gx = val(x + 1, y) - val(x - 1, y), gy = val(x, y + 1) - val(x, y - 1), m = Math.hypot(gx, gy) || 1e-12; return [sign * gx / m, sign * gy / m]; };
+      for (let s = 0; s < 500; s++) {
+        const [ax, ay] = g(x, y), [bx, by] = g(x + 0.5 * ax, y + 0.5 * ay);
+        x += bx; y += by;
+        const t = tAt(x, y);
+        if (s % 2) pts.push([x, y]);
+        if (t === target || t === 4 || t === -1) break;
+      }
+      pts.push([x, y]); return pts;
+    }
+    const top = seeds(1).map(p => ({seed: p, pts: trace(p, 1, 1)}));
+    const bot = seeds(-1).map(p => ({seed: p, pts: trace(p, -1, 2)}));
+    top.forEach(l => { const e = l.pts[l.pts.length - 1]; l.key = Math.atan2(e[0] - CX, CY - e[1]); });
+    bot.forEach(l => { const e = l.pts[l.pts.length - 1]; l.key = Math.atan2(e[0] - CX, e[1] - CY); });
+    top.sort((p, q) => p.key - q.key); bot.sort((p, q) => p.key - q.key);
+    const n = Math.min(top.length, bot.length), ax = Math.sin(th * RAD), ay = -Math.cos(th * RAD), res = [];
+    const P = ([x, y]) => x.toFixed(1) + ',' + y.toFixed(1);
+    for (let k = 0; k < n; k++) {
+      const T = top[k], B = bot[k], te = T.pts[T.pts.length - 1], be = B.pts[B.pts.length - 1];
+      const d = 5 + 31 * (n === 1 ? 0.5 : k / (n - 1)), yt = 60 - d, xl = 80 - d, yb = 240 + d;
+      const xt = te[1] > 60 ? Math.max(CX - PW + 2, Math.min(CX + PW - 2, te[0])) : te[0];
+      const xb = be[1] < 240 ? Math.max(CX - PW + 2, Math.min(CX + PW - 2, be[0])) : be[0];
+      // rotor interior: smooth curve from the bottom seed to the top seed, along the rotor axis
+      const ts = T.seed, bs = B.seed, L = Math.hypot(ts.x - bs.x, ts.y - bs.y) / 3;
+      let ux = ax, uy = ay;
+      if (rotorType === 'round') { ux = (ts.x - bs.x) / (3 * L || 1); uy = (ts.y - bs.y) / (3 * L || 1); }
+      else if ((ts.x - bs.x) * ux + (ts.y - bs.y) * uy < 0) { ux = -ux; uy = -uy; }
+      const R = Math.max(2, Math.min(10, d - 1)), f = v => v.toFixed(1);
+      let path = 'M' + T.pts.map(P).join('L');
+      if (te[0] <= 86) path += `L${f(xl)},${f(te[1])}`;                   // ends on the coil side (leakage)
+      else path += `L${f(xt)},${f(te[1])}V${f(yt + R)}Q${f(xt)},${f(yt)} ${f(xt - R)},${f(yt)}H${f(xl + R)}Q${f(xl)},${f(yt)} ${f(xl)},${f(yt + R)}`;
+      if (be[0] <= 86) path += `V${f(be[1])}`;
+      else path += `V${f(yb - R)}Q${f(xl)},${f(yb)} ${f(xl + R)},${f(yb)}H${f(xb - R)}Q${f(xb)},${f(yb)} ${f(xb)},${f(yb - R)}V${f(be[1])}`;
+      path += 'L' + B.pts.slice().reverse().map(P).join('L') +
+        `C${f(bs.x + ux * L)},${f(bs.y + uy * L)} ${f(ts.x - ux * L)},${f(ts.y - uy * L)} ${f(ts.x)},${f(ts.y)}`;
+      res.push({path, xl, k});
+    }
+    if (FCACHE.size > 1500) FCACHE.clear();
+    FCACHE.set(key, res);
+    return res;
+  }
+  // colour scale: pale (weak) → deep purple (strong), by |λ| = |L i|
+  function fluxColour(sv) {
+    const st = [[37, 99, 235], [147, 51, 234], [220, 38, 38]], t = Math.max(0, Math.min(1, sv));   // blue → purple → red
+    const [a, b, u] = t < 0.5 ? [st[0], st[1], t * 2] : [st[1], st[2], t * 2 - 1];
+    return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * u)).join(',')})`;
+  }
+  function drawFlux(S) {
+    gFlux.innerHTML = '';
+    // colour = |λ| at the present (peak) current, from the unaligned value (blue) to the aligned value (red)
+    const Ipk = Math.max(+iI.value, 1e-9), lam = Lof(S.th) * S.i, sv = Math.abs(lam) / (LMAX * Ipk), col = fluxColour((sv - LMIN / LMAX) / (1 - LMIN / LMAX));   // unaligned → blue, aligned → red
+    const op = Math.abs(S.i) < 1e-9 ? 0.15 : 0.9;
+    const lines = fieldLines(((Math.round(S.th) % 180) + 180) % 180);   // rotor is symmetric: θ and θ + 180° look the same
+    const up = S.i >= 0, s = up ? 1 : -1;
+    lines.forEach(l => {
+      el('path', {d: l.path, fill: 'none', stroke: col, 'stroke-width': 1.4, 'stroke-opacity': op, 'stroke-linejoin': 'round'}, gFlux);
+      if (Math.abs(S.i) > 1e-9 && l.k % 3 === 1)
+        el('path', {d: `M${l.xl - 3},${226 + 4 * s}L${l.xl},${226 - 4 * s}L${l.xl + 3},${226 + 4 * s}Z`, fill: col}, gFlux);
+    });
+    if (Math.abs(S.i) > 1e-9)
+      el('path', {d: `M${CX - 6},${CY - 8 * s}L${CX},${CY + 6 * s}L${CX + 6},${CY - 8 * s}Z`, fill: col, stroke: '#fff', 'stroke-width': 1}, gFlux);
+  }
+
+  function arcPt(a, r) { return [CX + r * Math.sin(a * RAD), CY - r * Math.cos(a * RAD)]; }
+  function drawGeo(S) {
+    rotor.setAttribute('transform', `rotate(${S.th} ${CX} ${CY})`);
+    drawFlux(S);
+    gAng.innerHTML = '';
+    if (Math.abs(S.th) > 1.5) {
+      const r = 34, [x1, y1] = arcPt(0, r), [x2, y2] = arcPt(S.th, r);
+      el('path', {d: `M${x1},${y1}A${r},${r} 0 ${Math.abs(S.th) > 180 ? 1 : 0} ${S.th > 0 ? 1 : 0} ${x2},${y2}`, fill: 'none', stroke: C.fg, 'stroke-width': 1.2}, gAng);
+    }
+    const [lx, ly] = arcPt(S.th / 2, 46);
+    txt(gAng, lx, ly + 4, 'θ', {'text-anchor': 'middle', fill: rotorType === 'round' ? '#fff' : C.fg, 'font-weight': 700, 'font-size': 13});
+    gTq.innerHTML = '';
+    const Tm = Math.abs(S.T);
+    if (Tm > 0.002) {
+      const span = Math.sign(S.T) * (14 + 60 * Math.min(1, Math.log10(1 + Tm / 0.01) / Math.log10(1 + 8 / 0.01)));
+      const RA = 84;
+      [S.th, S.th + 180].forEach(a0 => {
+        const a1 = a0 + span, [x0, y0] = arcPt(a0, RA), [x1, y1] = arcPt(a1 - Math.sign(span) * 6, RA);
+        el('path', {d: `M${x0},${y0}A${RA},${RA} 0 0 ${span > 0 ? 1 : 0} ${x1},${y1}`, fill: 'none', stroke: C.T, 'stroke-width': 3.5}, gTq);
+        const [tx, ty] = arcPt(a1, RA), sg = Math.sign(span), ta = (a1 - sg * 9) * RAD;
+        const bx = CX + RA * Math.sin(ta), by = CY - RA * Math.cos(ta), nx = Math.sin(ta), ny = -Math.cos(ta);
+        el('path', {d: `M${tx},${ty}L${bx + 7 * nx},${by + 7 * ny}L${bx - 7 * nx},${by - 7 * ny}Z`, fill: C.T}, gTq);
+      });
+    }
+    txt(gTq, 30, 13, `T = ${fmt(S.T)} N·m`, {fill: C.T, 'font-weight': 700, 'font-size': 12.5});
+    iLbl.textContent = `i = ${fmt(S.i)} A`;
+    LLbl.textContent = `L = ${fmt(Lof(S.th) * 1000)} mH`;
+    const a = Math.abs(wrap90(S.th));
+    posLbl.textContent = rotorType === 'round' ? '' : a < 1.5 ? 'aligned: L max' : a > 88.5 ? 'unaligned: L min' : '';
+    posLbl.setAttribute('fill', C.mut);
+  }
+
+  let drag = null;
+  function ptrAng(ev) {
+    const pt = svgG.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const v = pt.matrixTransform(svgG.getScreenCTM().inverse());
+    return Math.atan2(v.x - CX, -(v.y - CY)) / RAD;
+  }
+  rotor.addEventListener('pointerdown', ev => {
+    if (mode !== 'dc') setMode('dc');
+    if (playing) { playing = false; $('play').textContent = '▶ Play'; }
+    drag = {off: +iTh.value - ptrAng(ev)}; rotor.classList.add('drag');
+    rotor.setPointerCapture(ev.pointerId); ev.preventDefault();
+  });
+  rotor.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const v = Math.round(wrap180(ptrAng(ev) + drag.off));
+    if (v !== +iTh.value) { iTh.value = v; update(); }
+  });
+  ['pointerup', 'pointercancel'].forEach(t => rotor.addEventListener(t, () => { drag = null; rotor.classList.remove('drag'); }));
+
+  // ---------- plots ----------
+  const svgP = $('svgP'), PL = 46, PR = 392;
+  const BOX = [[12, 104], [132, 224]];
+  const halo = {stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke'};
+  function frame(k, xmin, xmax, ymin, ymax, xticks, yfmt, title, xlab) {
+    const [t, b] = BOX[k], X = x => PL + (PR - PL) * (x - xmin) / (xmax - xmin), Y = y => b - (b - t) * (y - ymin) / (ymax - ymin);
+    for (const xv of xticks) {
+      el('line', {x1: X(xv), x2: X(xv), y1: t, y2: b, stroke: C.grid}, svgP);
+      if (xlab) txt(svgP, X(xv), b + 12, xv + '°', {'text-anchor': 'middle', 'font-size': 9.5});
+    }
+    for (let j = 0; j <= 2; j++) {
+      const yv = ymin + (ymax - ymin) * j / 2;
+      el('line', {x1: PL, x2: PR, y1: Y(yv), y2: Y(yv), stroke: j === 1 && ymin < 0 ? '#9ca3af' : C.grid}, svgP);
+      txt(svgP, PL - 4, Y(yv) + 3.5, yfmt(yv), {'text-anchor': 'end', 'font-size': 9.5});
+    }
+    el('path', {d: `M${PL},${t}V${b}H${PR}`, fill: 'none', stroke: '#9ca3af'}, svgP);
+    txt(svgP, PL + 4, t + 10, title, Object.assign({'font-size': 10.5, 'font-weight': 600, fill: C.fg}, halo));
+    return {X, Y};
+  }
+  function curve(f, xmin, xmax, X, Y, attrs, step = 1) {
+    let d = '';
+    for (let x = xmin; x <= xmax + 1e-9; x += step) d += (d ? 'L' : 'M') + X(x).toFixed(1) + ',' + Y(f(x)).toFixed(1);
+    return el('path', Object.assign({d, fill: 'none', 'stroke-width': 2}, attrs), svgP);
+  }
+  function cursor(x, X) {
+    el('line', {x1: X(x), x2: X(x), y1: BOX[0][0], y2: BOX[1][1], stroke: C.fg, 'stroke-width': 1, 'stroke-dasharray': '3 3'}, svgP);
+  }
+  function avgLine(v, fr) {
+    el('line', {x1: PL, x2: PR, y1: fr.Y(v), y2: fr.Y(v), stroke: C.avg, 'stroke-width': 2, 'stroke-dasharray': '7 4'}, svgP);
+    txt(svgP, PR - 2, fr.Y(v) - 4, `average ${fmt(v)} N·m`, Object.assign({'text-anchor': 'end', fill: C.avg, 'font-weight': 700, 'font-size': 10.5}, halo));
+  }
+  const Lnorm = th => (Lof(th) - LMIN) / (LMAX - LMIN);     // 0 … 1 for the scaled L curves
+
+  function drawPlots(S) {
+    svgP.innerHTML = '';
+    const I = +iI.value, slope = Math.max(0.08, Math.max(...DT.map(Math.abs)));
+    const yT = nice(1.1 * 0.5 * Math.max(I, 0.5) ** 2 * slope);
+    if (mode === 'dc') {
+      $('plotT').innerHTML = 'Inductance and torque vs rotor angle θ (DC current)';
+      const xt = [-180, -90, 0, 90, 180];
+      const f1 = frame(0, -180, 180, 0, 150, xt, v => fmt(v), 'L(θ) mH', false);
+      curve(th => Lof(th) * 1000, -180, 180, f1.X, f1.Y, {stroke: C.L}, 0.5);
+      const f2 = frame(1, -180, 180, -yT, yT, xt, v => fmt(v), 'T(θ) N·m', true);
+      curve(th => Tof(I, th), -180, 180, f2.X, f2.Y, {stroke: C.T}, 0.5);
+      if (rotorType !== 'round' && I > 0) {
+        [-180, 0, 180].forEach(x => el('circle', {cx: f2.X(x), cy: f2.Y(0), r: 4.5, fill: C.avg}, svgP));
+        if (rotorType === 'sin') [-90, 90].forEach(x => el('circle', {cx: f2.X(x), cy: f2.Y(0), r: 4.5, fill: '#fff', stroke: C.T, 'stroke-width': 1.8}, svgP));
+        txt(svgP, PR, BOX[1][0] - 4, rotorType === 'sin' ? '● stable (aligned)   ○ unstable' : '● stable (aligned)', {'text-anchor': 'end', 'font-size': 9.5, fill: C.fg});
+      }
+      cursor(S.th, f1.X);
+      el('circle', {cx: f1.X(S.th), cy: f1.Y(Lof(S.th) * 1000), r: 4, fill: C.fg}, svgP);
+      el('circle', {cx: f2.X(S.th), cy: f2.Y(S.T), r: 4, fill: C.fg}, svgP);
+      txt(svgP, PR, 254, 'rotor angle θ', {'text-anchor': 'end', 'font-size': 10.5});
+      return;
+    }
+    if (mode === 'ac') {
+      $('plotT').innerHTML = '<span style="color:var(--i)">current i</span>, <span style="color:var(--L)">L(θ) (scaled)</span> and <span style="color:var(--T)">torque</span> vs ωt';
+      const xt = [0, 180, 360, 540, 720], Ipk = nice(Math.max(I, 0.5));
+      const f1 = frame(0, 0, 720, -Ipk, Ipk, xt, v => fmt(v), 'i (A)', false);
+      const n = +iN.value, d = +iDl.value;
+      curve(x => Ipk * 0.85 * (2 * Lnorm(n * x + d) - 1), 0, 720, f1.X, f1.Y, {stroke: C.L, 'stroke-dasharray': '5 3', 'stroke-width': 1.5}, 1);
+      curve(x => I * Math.cos(x * RAD), 0, 720, f1.X, f1.Y, {stroke: C.i}, 2);
+      const f2 = frame(1, 0, 720, -yT, yT, xt, v => fmt(v), 'T (N·m)', true);
+      curve(x => Tof(I * Math.cos(x * RAD), n * x + d), 0, 720, f2.X, f2.Y, {stroke: C.T}, 0.5);
+      avgLine(AVG, f2);
+      const x = ((phi % 720) + 720) % 720;
+      cursor(x, f1.X);
+      el('circle', {cx: f2.X(x), cy: f2.Y(S.T), r: 4, fill: C.fg}, svgP);
+      txt(svgP, PR, 254, 'ωt (electrical degrees)', {'text-anchor': 'end', 'font-size': 10.5});
+      return;
+    }
+    $('plotT').innerHTML = '<span style="color:var(--i)">current i</span>, <span style="color:var(--L)">L(θ) (scaled)</span> and <span style="color:var(--T)">torque</span> vs rotor angle';
+    const xt = [-180, -90, 0, 90, 180], Ipk = nice(Math.max(I, 0.5)), on = +iOn.value;
+    const f1 = frame(0, -180, 180, 0, Ipk, xt, v => fmt(v), 'i (A)', false);
+    curve(th => Ipk * (0.08 + 0.84 * Lnorm(th)), -180, 180, f1.X, f1.Y, {stroke: C.L, 'stroke-dasharray': '5 3', 'stroke-width': 1.5}, 0.5);
+    const ip = th => (((th - on) % 180 + 180) % 180 < 90 ? I : 0);
+    curve(ip, -180, 180, f1.X, f1.Y, {stroke: C.i}, 0.25);
+    const f2 = frame(1, -180, 180, -yT, yT, xt, v => fmt(v), 'T (N·m)', true);
+    curve(th => Tof(ip(th), th), -180, 180, f2.X, f2.Y, {stroke: C.T}, 0.25);
+    avgLine(AVG, f2);
+    cursor(S.th, f1.X);
+    el('circle', {cx: f2.X(S.th), cy: f2.Y(S.T), r: 4, fill: C.fg}, svgP);
+    txt(svgP, PR, 254, 'rotor angle θ (rotor turning clockwise)', {'text-anchor': 'end', 'font-size': 10.5});
+  }
+
+  // ---------- readout ----------
+  function readout(S) {
+    const I = +iI.value, sh = SHAPES[rotorType];
+    let h = `<div class="full"><span class="k">${sh.name}:</span> <span class="hide-embed">${sh.note}</span>` +
+      `<span class="embed-only"> L = ${rotorType === 'round' ? '120 mH' : fmt(Math.min(...LT) * 1000) + ' … 120 mH'}</span></div>`;
+    if (mode === 'dc') {
+      h += `<div><span class="k">L(θ)</span> <b>${fmt(Lof(S.th) * 1000)} mH</b></div>` +
+        `<div><span class="k">dL/dθ</span> <b>${fmt(dLof(S.th) * 1000)} mH/rad</b></div>` +
+        `<div><span class="k">W′ = ½Li²</span> <b>${fmt(0.5 * Lof(S.th) * I * I)} J</b></div>` +
+        `<div><span class="k">T = ½I² dL/dθ</span> <b style="color:${C.T}">${fmt(S.T)} N·m</b></div>`;
+    } else if (mode === 'ac') {
+      const n = +iN.value, sync = Math.abs(n - 1) < 1e-6, still = Math.abs(n) < 1e-6;
+      h += `<div><span class="k">i = I<sub>m</sub> cos ωt, θ = ω<sub>m</sub>t + δ</span></div>` +
+        `<div><span class="k">T now</span> <b style="color:${C.T}">${fmt(S.T)} N·m</b></div>` +
+        `<div class="full"><span class="k">T<sub>avg</sub></span> <b style="color:${C.avg}">${fmt(AVG)} N·m</b> ` +
+        `<span class="k">${sync ? 'Synchronous (ω<sub>m</sub> = ω)' + (rotorType === 'sin' ? ': T<sub>avg</sub> = −¼ I<sub>m</sub>² L₂ sin2δ' : '') + (AVG > 0 ? ', motoring.' : AVG < 0 ? ', torque opposes the rotation (generating / braking).' : '.') :
+          still ? 'Rotor held still: pulls the rotor to alignment, cannot start it.' :
+          'Not synchronous: the torque swings positive and negative and averages to zero.'}</span></div>`;
+    } else {
+      h += `<div><span class="k">Current on</span> <b>${+iOn.value}° → ${wrap180(+iOn.value + 90)}°, +180°</b></div>` +
+        `<div><span class="k">T now</span> <b style="color:${C.T}">${fmt(S.T)} N·m</b></div>` +
+        `<div class="full"><span class="k">T<sub>avg</sub> = I² [L(θ<sub>on</sub>+90°) − L(θ<sub>on</sub>)] / 2π</span> <b style="color:${C.avg}">${fmt(AVG)} N·m</b></div>` +
+        `<div class="full hide-embed"><span class="k">${AVG > 0.0005 ? 'Current flows while L is rising, so every pulse pushes the rotor forward. Each pulse converts ½I²ΔL: the shape of L(θ) changes the torque ripple, not the average.' :
+          AVG < -0.0005 ? 'Current flows while L is falling: the torque opposes the rotation (braking).' : 'L ends where it started in each pulse: no net torque.'}</span></div>`;
+    }
+    $('out').innerHTML = h;
+  }
+
+  // ---------- mode, labels, loop ----------
+  function setRotor(r) {
+    rotorType = r; buildTables(); buildRotor();
+    Object.keys(RKEYS).forEach(k => $('r' + RKEYS[k]).classList.toggle('on', k === r));
+    update();
+  }
+  function setMode(m) {
+    mode = m; phi = 0; lastT = null;
+    $('mDC').classList.toggle('on', m === 'dc'); $('mAC').classList.toggle('on', m === 'ac'); $('mPU').classList.toggle('on', m === 'pu');
+    $('sTh').classList.toggle('hidden', m !== 'dc');
+    $('sN').classList.toggle('hidden', m !== 'ac'); $('sDl').classList.toggle('hidden', m !== 'ac');
+    $('sOn').classList.toggle('hidden', m !== 'pu');
+    playing = m !== 'dc'; $('play').textContent = playing ? '❚❚ Pause' : '▶ Play';
+    $('lI').innerHTML = {dc: 'I', ac: 'I<sub>m</sub> (peak)', pu: 'I (pulse)'}[m];
+    update();
+  }
+  function update() { computeAvg(); draw(); }
+  function draw() {
+    const S = state(phi);
+    $('vTh').textContent = (+iTh.value) + '°'; $('vI').textContent = (+iI.value) + ' A';
+    $('vN').textContent = (+iN.value).toFixed(2); $('vDl').textContent = (+iDl.value) + '°'; $('vOn').textContent = (+iOn.value) + '°';
+    drawGeo(S); drawPlots(S); readout(S);
+  }
+  function loop(t) {
+    if (playing && mode === 'dc') {                                  // DC: turn the rotor slowly
+      if (lastT !== null) {
+        dcTh = wrap180(dcTh + Math.min(0.1, (t - lastT) / 1000) * 45);
+        const v = Math.round(dcTh); if (v !== +iTh.value) { iTh.value = v; update(); }
+      } else dcTh = +iTh.value;
+      lastT = t;
+    } else if (playing) {
+      if (lastT !== null) phi = (phi + Math.min(0.1, (t - lastT) / 1000) * SPEED) % 720;
+      lastT = t; draw();
+    } else lastT = null;
+    requestAnimationFrame(loop);
+  }
+
+  [iTh, iI, iN, iDl, iOn].forEach(e => e.addEventListener('input', update));
+  $('mDC').addEventListener('click', () => setMode('dc'));
+  $('mAC').addEventListener('click', () => setMode('ac'));
+  $('mPU').addEventListener('click', () => setMode('pu'));
+  $('rSin').addEventListener('click', () => setRotor('sin'));
+  $('rBar').addEventListener('click', () => setRotor('bar'));
+  $('rWide').addEventListener('click', () => setRotor('wide'));
+  $('rRound').addEventListener('click', () => setRotor('round'));
+  $('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? '❚❚ Pause' : '▶ Play'; });
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    const nav = {ArrowRight: 'gotoNextSlide', PageDown: 'gotoNextSlide', ArrowLeft: 'gotoPreviousSlide', PageUp: 'gotoPreviousSlide'}[e.key];
+    try { if (nav && window.parent !== window && window.parent.slideshow) window.parent.slideshow[nav](); } catch (_) {}
+  });
+
+  // ---------- quiz ----------
+  const QUIZ = [
+    ['Sinusoidal-gap rotor, DC, I = 5 A. Drag the rotor to θ = 30°. Which way does the torque act? Does reversing the current change it?',
+     'T = −0.866 N·m: counter-clockwise, back towards θ = 0, where L is largest. Reversing the current changes nothing: T depends on i².'],
+    ['Sinusoidal-gap rotor: θ = 90° also gives zero torque. Try θ = 88° and θ = 92°. Would the rotor stay at 90°?',
+     'No. At 88° the torque pushes it towards 0°, at 92° towards 180°. 90° (unaligned) is unstable; 0° and 180° (aligned) are stable.'],
+    ['Switch to the Bar rotor and drag it slowly from 0° to 70°. How does the torque change?',
+     'It stays at −1.15 N·m from 0° to 50°, then drops to zero. L is proportional to the pole overlap, so it falls in a straight line (a triangle), and dL/dθ is constant. Beyond 50° the poles no longer overlap: L stays at its minimum and there is no torque (fringing ignored).'],
+    ['Wide bar rotor at θ = 10°. What is the torque, and why?',
+     'Zero. The rotor pole (80°) is wider than the stator pole (50°), so for |θ| < 15° the stator pole is fully covered and L stays at its maximum. Torque appears only from 15° to 65°.'],
+    ['Round rotor: L = 120 mH, as large as the aligned bar. Why is there no torque?',
+     'Torque comes from the change of L with angle, not from its size. The rotor looks the same from every angle, so dL/dθ = 0.'],
+    ['AC sine, sinusoidal-gap rotor. Set ω<sub>m</sub>/ω = 0.9, then 1. Find the δ that gives the largest average torque.',
+     'At 0.9 the average is zero: the torque swings both ways. At synchronous speed, δ = −45° gives T<sub>avg</sub> = I<sub>m</sub>²L₂/4 = 0.25 N·m.'],
+    ['Keep ω<sub>m</sub>/ω = 1 and δ = −45°, and switch between the three salient rotors. Same ΔL = 80 mH each time. Is the average torque the same?',
+     'No: 0.25 N·m (sinusoidal gap), 0.214 N·m (bar), 0.275 N·m (wide bar). With a sine current only the cos 2θ part (the fundamental) of L(θ) produces average torque. The trapezoid has a larger fundamental than the triangle.'],
+    ['Now Pulsed, θ<sub>on</sub> = −90°, and switch between the three salient rotors. Compare the average torque.',
+     'The same for all three: 0.318 N·m = I²ΔL/2π. Each pulse, while L rises from 40 to 120 mH, converts ½I²ΔL into work, whatever the shape. The shape only changes how the torque is spread over the stroke (the ripple).'],
+    ['Pulsed: set θ<sub>on</sub> = 0°. What happens, and what does a real motor need to get the timing right?',
+     'Current now flows while L is falling: −0.318 N·m, braking. A switched reluctance or stepper motor needs the rotor position to switch each phase on while L is rising.'],
+  ];
+  let qi = 0;
+  function showQ() {
+    $('qn').textContent = `(${qi + 1}/${QUIZ.length})`;
+    $('qq').innerHTML = QUIZ[qi][0]; $('qa').innerHTML = QUIZ[qi][1]; $('qa').style.display = 'none';
+    $('qshow').textContent = 'Show answer';
+  }
+  $('qshow').addEventListener('click', () => {
+    const on = $('qa').style.display !== 'block';
+    $('qa').style.display = on ? 'block' : 'none'; $('qshow').textContent = on ? 'Hide answer' : 'Show answer';
+  });
+  $('qnext').addEventListener('click', () => { qi = (qi + 1) % QUIZ.length; showQ(); });
+
+  buildTables(); buildRotor();
+  Object.keys(RKEYS).forEach(k => $('r' + RKEYS[k]).classList.toggle('on', k === rotorType));
+  setMode(mode); showQ(); requestAnimationFrame(loop);
+  // fill the flux-line cache in the background, a few angles at a time
+  let warm = 0;
+  setInterval(() => {
+    if (drag) return;
+    for (let n = 0; n < 2; n++) {
+      const key = rotorType + '|' + warm;
+      if (!FCACHE.has(key)) { fieldLines(warm); warm = (warm + 1) % 180; break; }
+      warm = (warm + 1) % 180;
+    }
+  }, 40);
+})();
+</script>
+
+</body>
+</html>

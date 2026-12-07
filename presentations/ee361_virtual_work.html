@@ -38,11 +38,25 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 # Magnetic Stress (or Pressure)
 ## Independent of Area
 
-##\\(P=\dfrac{\mu_0 H^2}{2} = \dfrac{B^2}{2\mu_0}\\)
+##\\(P=\dfrac{\mu_0 H^2}{2} = \dfrac{B^2}{2\mu_0} \quad (N/m^2)\\) 
 --
 
 ## Stress x Area = Force
 ##\\(F=\dfrac{1}{2}A\mu_0 H^2 = \dfrac{B^2}{2\mu_0} A \\)
+---
+# Example: Magnetic Pressure
+
+### B = 1 T in the air gap, normal to the iron surface
+
+### \\(P = \dfrac{B^2}{2\mu\_0} = \dfrac{1^2}{2 \cdot 4\pi \times 10^{-7}} \approx 400\\) kPa \\(\approx\\) 4 atm
+
+### On a 10 cm × 10 cm pole face: \\(F \approx 4\\) kN (holds about 400 kg)
+
+### At 1.6 T (close to saturation): \\(\approx\\) 1 MPa, 10 atm
+
+#### Try it: [Junkyard magnet explorer](https://keysan.me/presentations/interactive/junkyard_magnet_explorer.html)
+
+
 ---
 #Magnets
 ### Why some magnets have backplates?
@@ -74,26 +88,26 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ## Linear Acceleration: 
 --
 
-## \\(F = m a = m \dfrac{dv}{dt}\\)
+## \\(F = m a = m \dfrac{dv}{dt} \quad \\) (N)
 --
 
 ## Rotational Acceleration:
 --
 
-## \\(T=J \dfrac{d\omega}{dt} \\) Watt
+## \\(T=J \dfrac{d\omega}{dt} \quad \\) (N.m)
 
 ## J: Rotational Inertia (\\(kgm^2\\))
 ---
 
 # What would happen in this circuit?
 
-<img src="https://raw.githubusercontent.com/ozank/ozank.github.io/master/presentations/images/single_phase_reluctance_motor.png" alt="Drawing" style="width: 700px;"/>
+<img src="./images/single_phase_reluctance_motor.png" alt="Drawing" style="width: 700px;"/>
 ---
 # Can you guess the torque expression?
 
-<img src="https://raw.githubusercontent.com/ozank/ozank.github.io/master/presentations/images/single_phase_reluctance_motor.png" alt="Drawing" style="width: 700px;"/>
+<img src="./images/single_phase_reluctance_motor.png" alt="Drawing" style="width: 700px;"/>
 ---
-# Rotational Sytems:
+# Rotational Systems:
 --
 
 ## Remember in linear systems:
@@ -105,7 +119,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ### \\(f = \dfrac{\partial W'\_{mag}(\mathcal{F}, x)}{\partial x} |\_{\mathcal{F} = constant}\\) 
 
 ---
-# Rotational Sytems:
+# Rotational Systems:
 
 
 ## Take the derivative wrt \\( \theta \\) not \\( x \\):
@@ -115,37 +129,38 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ### or  alternatively 
 
-### \\(f = \dfrac{\partial W'\_{mag}(\mathcal{F}, \theta)}{\partial \theta} |\_{\mathcal{F} = constant}\\) 
 
-#### [More information](http://engineering.nyu.edu/mechatronics/Control_Lab/Criag/Craig_RPI/SenActinMecha/EM_Motion_Fundamentals_2.pdf)
+### \\(T = \dfrac{\partial W'\_{mag}(\mathcal{F}, \theta)}{\partial \theta} \Big|\_{\mathcal{F} = constant}\\)
 ---
-# Rotational Sytems:
+# Rotational Systems:
 
 ## Take the derivative wrt \\( \theta \\) not \\( x \\):
 --
 
 
-## \\(T = - \dfrac{1}{2}\Phi^2\dfrac{d R(\theta)}{d \theta} |\_{\Phi = constant}\\) 
-
+## \\(T = - \dfrac{1}{2}\Phi^2\dfrac{d \mathcal{R}(\theta)}{d \theta} \Big|\_{\Phi = constant}\\)
 ### or  alternatively 
 
-## \\(T = \dfrac{1}{2}I^2\dfrac{d L(\theta)}{d \theta} |\_{i = constant}\\) 
 
+## \\(T = \dfrac{1}{2}i^2\dfrac{d L(\theta)}{d \theta} \Big|\_{i = constant}\\)
 ---
 # How can we achieve a constant rotation?
 --
 
-## Single Phase Reluctance Motor
+## Variable Reluctance Motor
 --
 
 <img src="https://upload.wikimedia.org/wikipedia/commons/8/8c/Motore_a_riluttanza_magnetica_variabile.gif" alt="Drawing" style="width: 400px;"/>
 
 [Magnetorquer](https://blog.satsearch.co/2019-08-21-magnetorquers-an-overview-of-magnetic-torquer-products-available-on-the-global-marketplace-for-space.html)
 ---
-# Single Phase Reluctance Motor
+# Stepper Motor (PM Rotor)
 --
 
-<img src="./images/ee361/step_motor.gif" alt="Drawing" style="width: 400px;"/>
+<img src="./images/ee361/step_motor.gif" alt="Drawing" style="width: 350px;"/>
+
+
+#### The rotor is a magnet: it turns to line up with the energized coils. A variable-reluctance stepper uses a toothed iron rotor instead.
 
 ### [Magnetic Flux](https://www.youtube.com/watch?v=hDJnLt7cBTY),  [Micro-stepping for higher accuracy](https://www.youtube.com/watch?v=eyqwLiowZiU)
 
@@ -175,7 +190,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ### [Digital Motor](https://www.youtube.com/watch?v=_YDArV2M5EU), [Digital Motor 2](https://www.youtube.com/watch?v=-zg593Zw6PQ), [Manufacturing](https://www.youtube.com/watch?v=ttjKjnthDuY)
 
 ---
-# Dyson uses Reluctance Motors
+# Dyson uses Switched Reluctance Motors
 
 <img src="https://larryfire.files.wordpress.com/2010/04/dyson-digital-motor-exploded-view1.jpg" alt="Drawing" style="width: 800px;"/>
 
@@ -196,6 +211,13 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ### [Torque Graphs](https://docs.google.com/spreadsheets/d/1MDdJiaDq6uIzYzGMhTugNqbFBcJJClO-m_LqdGe1ZQ4/edit?usp=sharing)
 
 ### [Solutions](https://github.com/ozank/ozank.github.io/raw/master/files/ee361_emec_reluctance_motor_example.pdf)
+---
+# Try it: Reluctance Motor
+
+<iframe src="./interactive/reluctance_motor_explorer.html?embed" width="800" height="480" style="border:0"></iframe>
+
+#### Try it yourself: [keysan.me/presentations/interactive/reluctance_motor_explorer.html](https://keysan.me/presentations/interactive/reluctance_motor_explorer.html)
+
 
 ---
 # Summary

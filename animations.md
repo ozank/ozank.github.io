@@ -17,6 +17,7 @@ permalink: /animations/index.html
 * [3-phase Transformers](./presentations/interactive/three_phase_transformer_explorer.html)
 * [Energy Conversion - Plunger](./presentations/interactive/plunger_force_explorer.html)
 * [Energy Conversion - Junkyard Magnet](./presentations/interactive/junkyard_magnet_explorer.html)
+* [Reluctance Motor](./presentations/interactive/reluctance_motor_explorer.html)
 
 ## EE-463 Power Electronics
 
