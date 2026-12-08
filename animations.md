@@ -18,6 +18,7 @@ permalink: /animations/index.html
 * [Energy Conversion - Plunger](./presentations/interactive/plunger_force_explorer.html)
 * [Energy Conversion - Junkyard Magnet](./presentations/interactive/junkyard_magnet_explorer.html)
 * [Reluctance Motor](./presentations/interactive/reluctance_motor_explorer.html)
+* [Multiply-Excited Systems - Torque](./presentations/interactive/multiply_excited_explorer.html)
 
 ## EE-463 Power Electronics
 
