@@ -46,38 +46,34 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 <img src="https://charbycharge.com/store/wp-content/uploads/elementor/thumbs/Size-comparison-new-Square-scaled-ppuhfc46u2z668adnegovyzyfzihsijlugdmjmc80w.jpg" alt="Drawing" style="width: 500px;"/>
 ---
 
-# Thermal Design in Power Electronics
-
---
-
 ## Survivability
 
 <img src="https://maker.pro/forums/proxy.php?image=http%3A%2F%2Fi57.tinypic.com%2F15zl8nt.jpg&hash=1a7d22528446335e63a65fa3d1175b6b" alt="Drawing" style="width: 500px;"/>
 
+## Temperature shouldn't exceed max. junction temperature
 ---
-
-# Thermal Design in Power Electronics
-
---
 
 ## Expected Life
 
-<img src="https://watergreat.com/images/capacitor_life.JPG" alt="Drawing" style="width: 700px;"/>
+<img src="https://watergreat.com/images/capacitor_life.JPG" alt="Drawing" style="width: 600px;"/>
 
+### Expected life of electrolytic capacitors halves for every 10 °C temp. rise
 ---
-# On the Machine (Load) Side
+## Copper Losses \\(\propto\\) Resistance 
 
 ### Losses are dependent on temperature and temperature on losses
 --
 
-## Copper Losses \\(\propto\\) Resistance 
 
-## $$R(T) = R(T_0)(1 + \alpha\Delta T)$$
+### $$R(T) = R(T_0)(1 + \alpha\Delta T)$$
 
 ### For copper (at 20 C)
 
 ### $$\alpha = 0.003862\;K^{-1}$$
 
+### 25 °C → 125 °C: \\(R\\) increases by 39 %
+### MOSFET \\(R\_{DS(on)}\\) at 125 °C: typically 1.5–2 × the 25 °C value
+### More loss → hotter → more loss: does the loop converge? (thermal runaway)
 ---
 # Methods for Thermal Analysis
 --
@@ -128,13 +124,13 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ## Temperature = Voltage
 --
 
-## Heat Input = Current Source
+## Heat Input (W) = Current Source
 --
 
-## Thermal Conductivity = Electrical Conductivity
+## Thermal Resistance (K/W) = Electrical Resistance
 --
 
-## Heat Capacity = Capacitance
+## Heat Capacity (J/K) = Capacitance
 
 ---
 # Thermal Conductivity
@@ -166,12 +162,12 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 - ## Water: 
 --
-0.58 W/(mK)
+ 0.58 W/(mK)
 --
 
 - ## Ice: 
 --
-2.2 W/(mK)
+ 2.2 W/(mK)
 --
 
 - ## Concrete:
@@ -181,13 +177,13 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 - ## Wood:
 --
-0.12 W/(mK)
+ 0.12 W/(mK)
 
 --
 
 - ## Asbestos:
 --
-0.08 W/(mK)
+ 0.08 W/(mK)
 
 
 ---
@@ -196,23 +192,23 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 - ## Aluminum: 
 --
-205 W/(mK)
+ 200 W/(mK)
 
 --
 - ## Iron: 
 --
-80 W/(mK)
+ 80 W/(mK)
 --
 
 - ## Copper: 
 --
-400 W/(mK)
+ 400 W/(mK)
 
 --
 
 - ## Gold: 
 --
-310 W/(mK)
+ 310 W/(mK)
 --
 
 - ## Epoxy: 0.35 W/(mK)
@@ -230,7 +226,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ---
 # Convection
 
-# Heat transfer on the surface between solids and liquids (or gaseous)
+# Heat transfer between a solid surface and a moving fluid (liquid or gas)
 ---
 
 # Convection
@@ -250,7 +246,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 # Types of Flow
 --
 
-- ## Laminar FLow
+- ## Laminar Flow
 --
 
 - ## Turbulent Flow
@@ -258,7 +254,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ### Enhanced heat transfer
 
 ---
-# Turbulance
+# Turbulence
 
 <img src="https://nanosync.files.wordpress.com/2011/03/offshore_hdt_019op.jpg" alt="Drawing" style="width: 700px;"/>
 
@@ -275,7 +271,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 <img src="http://www.nature.com/polopoly_fs/7.11207.1372177498!/image/1.13270_Heisenberg-ALAMY-B3YK1N.jpg_gen/derivatives/landscape_630/1.13270_Heisenberg-ALAMY-B3YK1N.jpg" alt="Drawing" style="width: 500px;"/>
 
-### Werner Heisenberg: Key creator of quantum mechanics, uncertainity principle
+### Werner Heisenberg: Key creator of quantum mechanics, uncertainty principle
 
 ---
 
@@ -297,7 +293,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ## A: Area
 --
 
-## h: Convection heat transfer coefficient (W/m2/C)
+## h: Convection heat transfer coefficient (W/m2/K)
 ---
 # h: Convection Heat Transfer Coefficient
 --
@@ -311,10 +307,10 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ## Reynolds Number
 --
 
-## And others (Nusselt number, prandtl number)
+## And others (Nusselt number, Prandtl number)
 ---
 
-# Rule of Thumbs
+# Rules of Thumb
 
 ### Not very accurate but useful for initial calculations
 --
@@ -322,13 +318,13 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ##  Heat Transfer Coefficient
 --
 
-- ## Air-Natural Convection: 5-10 W/(m2.C)
+- ## Air-Natural Convection: 5-10 W/(m2.K)
 --
 
-- ## Air-Forced Convection: 10-300 W/(m2.C)
+- ## Air-Forced Convection: 10-300 W/(m2.K)
 --
 
-- ## Liquid-Forced Convection: 50-20.000 W/(m2.C)
+- ## Liquid-Forced Convection: 50-20.000 W/(m2.L)
 
 
 #### More info: [Estimating Parallel Plate-Fin Heat Sink Thermal Resistance](https://www.electronics-cooling.com/2003/02/estimating-parallel-plate-fin-heat-sink-thermal-resistance/), [Iterative calculation of the heat transfer coefficient](https://lisafea.com/pdf/Convection_heat_transfer_coefficient.pdf)
@@ -339,7 +335,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ## Radiant Heaters
 
-<img src="http://willowbrookhangars.com/wp-content/uploads/2014/01/AmbiRad-radiant-tube-heater.jpg" alt="Drawing" style="width: 750px;"/>
+<img src="https://heatershop.net/cdn/shop/files/ambirad-borulu-radyant-isitici-25-kw-u-tipi-430672.jpg" alt="Drawing" style="width: 750px;"/>
 ---
 ## Radiant Heaters
 
@@ -354,10 +350,10 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ### \\(q_R\\): radiation heat flow (W/m2)
 
 
-## \\(q\_R = \rho \epsilon F (T\_1^4-T\_2^4)\\)
+## \\(q\_R = \sigma \epsilon F (T\_1^4-T\_2^4)\\)
 --
 
-### \\(\rho\\): Stefan-Boltzmann constant (\\(5.67\:10^{-8}  W/m^2/K^4\\) )
+### \\(\sigma\\): Stefan-Boltzmann constant (\\(5.67\:10^{-8}  W/m^2/K^4\\) )
 --
 
 ### \\(\epsilon\\): emissivity of radiating surface (ε ≤ 1)
@@ -423,7 +419,31 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ### \\(C\_p\\): Specific heat capacity (J/kgC) 
 
 -->
+---
 
+
+# Radiation vs Natural Convection: Numbers
+### Heat sink surface at 80 °C, ambient 25 °C, \\(F = 1\\)
+--
+
+### Black anodized (\\(\epsilon = 0.86\\)): \\(h\_R \approx 6.8\\) W/(m²·K)
+### Polished (\\(\epsilon = 0.05\\)): \\(h\_R \approx 0.4\\) W/(m²·K)
+--
+
+## Natural convection: \\(h\_c\\) = 5–10 W/(m²·K)
+### Radiation can carry up to half the heat!
+### (Less between closely spaced fins: they mostly see each other, \\(F \ll 1\\))
+
+---
+
+
+## Interactive: Heat Sink Explorer
+
+<iframe src="../interactive/heatsink_explorer.html?embed" width="790" height="560" style="border:0"></iframe>
+
+#### On your phone: [keysan.me/presentations/interactive/heatsink_explorer.html](https://keysan.me/presentations/interactive/heatsink_explorer.html)
+
+---
 ---
 # Size vs Thermal Performance
 --
@@ -434,26 +454,26 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 <img src="./images/two-mice-shivering.png" alt="Drawing" style="width: 850px;"/>
 
-### [Who’ll Freeze First? A Puzzle About Size and Staying Warm](http://noticing.co/on-size-and-warmth/)
+### [Who’ll Freeze First? A Puzzle About Size and Staying Warm](https://web.archive.org/web/20230322002139/https://noticing.co/on-size-and-warmth/)
 ---
 
 <img src="./images/mouse-equals-cube.jpg" alt="Drawing" style="width: 850px;"/>
 
-### [Who’ll Freeze First? A Puzzle About Size and Staying Warm](http://noticing.co/on-size-and-warmth/)
+### [Who’ll Freeze First? A Puzzle About Size and Staying Warm](https://web.archive.org/web/20230322002139/https://noticing.co/on-size-and-warmth/)
 
 ---
 
 <img src="./images/mouse-with-ruler-drawing1.png" alt="Drawing" style="width: 850px;"/>
 
-### [Who’ll Freeze First? A Puzzle About Size and Staying Warm](http://noticing.co/on-size-and-warmth/)
+### [Who’ll Freeze First? A Puzzle About Size and Staying Warm](https://web.archive.org/web/20230322002139/https://noticing.co/on-size-and-warmth/)
 
 ---
 
 <img src="./images/mouse-cubing-the-cube.jpg" alt="Drawing" style="width: 750px;"/>
 
-### [Who’ll Freeze First? A Puzzle About Size and Staying Warm](http://noticing.co/on-size-and-warmth/)
+### [Who’ll Freeze First? A Puzzle About Size and Staying Warm](https://web.archive.org/web/20230322002139/https://noticing.co/on-size-and-warmth/)
 
-###[Size and Metobolism](http://noticing.co/on-size-and-metabolism/)
+###[Size and Metabolism](https://web.archive.org/web/20230322003742/https://noticing.co/on-size-and-metabolism/)
 ---
 
 ## (Heat \\(\propto\\) Volume, but Heat Dissipation \\(\propto\\) Area)
@@ -461,8 +481,20 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ### [Square-Cube Law by Prof. Walter Lewin](http://www.youtube.com/watch?v=qoM17ikreio)
 
-### [Square-cube law, small is mighty](https://www.youtube.com/watch?v=qzq710aOHjE)
+### [Small is mighty](https://www.youtube.com/watch?v=qoM17ikreio)
+---
+# What Does It Mean for Power Electronics?
+--
 
+### Scale a converter by \\(k\\) at the same loss density (W/cm³)
+## Loss \\(\propto k^3\\), surface \\(\propto k^2\\) → \\(\Delta T \propto k\\)
+--
+
+### Small parts cool well, but we shrink converters by raising W/cm³, so the heat per unit area goes up anyway
+--
+
+## The best cooling: don't [generate the heat](https://www.youtube.com/watch?v=kwhAjbuWC7A)
+### 10 kW at 98 % → 204 W of loss; at 99 % → 101 W. Half the heat sink!
 
 ---
 
@@ -507,6 +539,20 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ### Capacitances can be neglected for steady state analysis.
 ### Be careful with low heat capacity (tiny) components
+---
+
+### Thermal resistances in series, like a voltage divider
+### \\(T\_j = T\_a + P\,(R\_{jc} + R\_{cs} + R\_{sa})\\)
+--
+
+- ### \\(R\_{jc}\\): device datasheet (junction → case)
+- ### \\(R\_{cs}\\): interface (grease, pad, insulator): 0.1–1 K/W for TO-247
+- ### \\(R\_{sa}\\): heat sink datasheet (depends on air flow!)
+--
+
+### \\(R\_{sa,max} = \dfrac{T\_{j,max} - T\_a}{P} - R\_{jc} - R\_{cs}\\)
+### Leave margin: design for \\(T\_j\\) ≈ 125–150 °C, not 175 °C
+
 
 ---
 # Design Exercise
@@ -527,17 +573,71 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ---
 
+
+# Quick Question
+### \\(R\_{ja}\\) = 50 K/W (no heat sink), \\(T\_a\\) = 25 °C, \\(T\_{j,max}\\) = 175 °C
+## How much power can a TO-247 dissipate in free air?
+--
+
+## \\(P = \dfrac{175-25}{50} = 3\\) W
+### Our 55 W would need \\(R\_{ja}\\) less than 2.7 K/W: a heat sink is a must
+
+---
+
 # Design Exercise
-- ### [IGBT: STGW40H120DF2](www.st.com/resource/en/datasheet/stgw40h120df2.pdf)
+- ### [IGBT: STGW40H120DF2](http://www.st.com/resource/en/datasheet/stgw40h120df2.pdf)
 
 ### Don't forget the freewheeling diode
 
 <img src="http://www.ni.com/cms/images/devzone/tut/image458298215476905931.jpg" alt="Drawing" style="width: 750px;"/>
+---
+
+
+# Design Exercise: Numbers
+### STGW40H120DF2: IGBT + diode in one TO-247
+### \\(R\_{jc,IGBT}\\) = 0.32 K/W, \\(R\_{jc,D}\\) = 1.3 K/W, \\(T\_{j,max}\\) = 175 °C
+--
+
+### Losses: \\(P\_{IGBT}\\) = 40 W, \\(P\_D\\) = 15 W
+### Target \\(T\_j \le\\) 150 °C, \\(T\_a\\) = 40 °C, grease: \\(R\_{cs}\\) = 0.2 K/W
+--
+
+## Both chips share one case: \\(T\_c = T\_s + (P\_{IGBT}+P\_D)\, R\_{cs}\\)
+--
+
+### IGBT: \\(T\_c \le 150 - 40 \times 0.32 = 137.2\\) °C
+### Diode: \\(T\_c \le 150 - 15 \times 1.3 = 130.5\\) °C ← **the diode sets the limit!**
+
+---
+
+
+# Design Exercise: Heat Sink
+## \\(T\_s \le 130.5 - 55 \times 0.2 = 119.5\\) °C
+--
+
+## \\(R\_{sa} \le \dfrac{119.5 - 40}{55} = 1.45\\) K/W
+--
+
+### Check IGBT: \\(T\_j = 130.5 + 40 \times 0.32 = 143\\) °C ✓
+--
+
+### With a mica insulator (\\(R\_{cs}\\) ≈ 0.8 K/W): \\(R\_{sa} \le\\) 0.85 K/W
+### Electrical isolation costs a bigger heat sink
+
+---
+
+## Interactive: Thermal Network Explorer
+
+<iframe src="../interactive/thermal_network_explorer.html?embed&preset=stgw40" width="790" height="560" style="border:0"></iframe>
+
+#### On your phone: [keysan.me/presentations/interactive/thermal_network_explorer.html](https://keysan.me/presentations/interactive/thermal_network_explorer.html)
+
+
 
 ---
 # Choose a Heatsink
 
-<img src="https://www.allaboutcircuits.com/uploads/articles/heatsink_diagram-revise.png" alt="Drawing" style="width: 500px;"/>
+<img src="https://5.imimg.com/data5/SELLER/Default/2021/3/RB/YV/OV/107897268/pcb-heat-shink-1000x1000.jpg" alt="Drawing" style="width: 500px;"/>
 
 ### [How to mount heatsinks?](https://www.onsemi.com/pub/collateral/and9859-d.pdf)
 
@@ -584,7 +684,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ## Beware of hot spot and other heat sources!
 
-<img src="https://content.iospress.com/media/jae/2018/56-3/jae-56-3-jae170113/jae-56-jae170113-g020.jpg" alt="Drawing" style="width: 750px;"/>
+<img src="https://arshon.com/blog/wp-content/uploads/2024/09/image1-768x451.png" alt="Drawing" style="width: 650px;"/>
 
 ---
 # Tips & Things to consider
@@ -598,7 +698,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 # Tips & Things to consider
 --
 
-## Transients operating conditions!
+## Transient operating conditions!
 ### Can be dominant for small (low heat capacity) components
 
 <img src="https://www.electronics-cooling.com/wp-content/uploads/2016/09/graph-1-1024x1024.jpg" alt="Drawing" style="width: 450px;"/>
@@ -650,7 +750,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 --
 ## That's why we use TIM ( Thermal Interface Material)
 
-<img src="https://www.caplinq.com/images/stories/products/Honeywell/thermal-gap-pad.jpg" alt="Drawing" style="width: 500px;"/>
+<img src="https://matrixtechnology.ca/wp-content/uploads/2024/10/11-8.png" alt="Drawing" style="width: 500px;"/>
 
 ---
 # Tips & Things to consider
@@ -715,7 +815,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 --
 
 - ### [Thermal Design of Power Electronic Circuits](https://arxiv.org/pdf/1607.01578.pdf)
-- ### [Thermal Resistance Theory and Practice](https://www.infineon.com/dgdl/smdpack.pdf?fileId=db3a304330f6860601311905ea1d4599)
+- ### [Thermal Resistance Theory and Practice](https://www.infineon.com/assets/row/public/documents/30/42/infineon-an077-thermalresistancecalculation-applicationnotes-en.pdf)
 - ### [Thermal resistance of IGBT Modules, Semikron](https://assets.danfoss.com/documents/latest/444048/AB501651003501en-000201.pdf)
 - ### [Thermal effects and junction temperature evaluation of Power MOSFETs](http://www.st.com/content/ccc/resource/technical/document/application_note/7b/bb/a2/32/f5/9d/46/2f/DM00241971.pdf/files/DM00241971.pdf/jcr:content/translations/en.DM00241971.pdf)
 - ### [Heat sink Characteristics, IR](https://www.infineon.com/dgdl/an-1057.pdf?fileId=5546d462533600a401535591d3170fbd)

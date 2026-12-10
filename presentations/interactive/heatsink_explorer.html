@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heat Sink Explorer</title>
+<link href="https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2937; --muted:#6b7280; --grid:#e5e7eb; --panel:#f8fafc;
+    --tot:#111827; --conv:#2563eb; --rad:#ea580c; --tgt:#16a34a; --ok:#047857; --blue:#2563eb; --sat:#dc2626;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:6px 14px 10px}
+  header h1{font-family:'Yanone Kaffeesatz',sans-serif;font-weight:400;font-size:30px;margin:2px 0 0}
+  header p{margin:0 0 4px;color:var(--muted)}
+  body.embed header, body.embed .quiz{display:none}
+  svg{width:100%;height:auto;display:block;user-select:none}
+  svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .vis{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:flex-start}
+  #dbox{flex:1 1 360px;min-width:0}
+  #rbox{flex:1.2 1 380px;min-width:0}
+  .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:12px;color:var(--muted);margin:0 0 4px}
+  .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border-radius:2px}
+  .controls{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:4px}
+  .slider{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0}
+  .slider label{white-space:nowrap;font-weight:600;min-width:130px}
+  .slider input{flex:1;min-width:0;accent-color:#374151}
+  .buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .buttons .lbl{font-size:12px;color:var(--muted);margin-right:-2px}
+  .sep{width:1px;height:22px;background:var(--grid);margin:0 4px}
+  button{font:inherit;font-size:13px;padding:4px 11px;border:1px solid #d1d5db;border-radius:6px;
+    background:#fff;color:var(--fg);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:hover{background:#f3f4f6}
+  button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  input[type=range]{height:28px;touch-action:pan-y}
+  .hide{display:none!important}
+  .explain{margin-top:6px;padding:6px 11px;border-radius:8px;border:1px solid #bfdbfe;background:#eff6ff;min-height:3.2em}
+  .explain.bad{border-color:#fecaca;background:#fef2f2}
+  .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px;
+    margin-top:6px;background:var(--panel);padding:7px 11px;border-radius:8px;border:1px solid var(--grid)}
+  .readout .k{color:var(--muted)}
+  .warn{color:var(--sat);font-weight:700}
+  .good{color:var(--ok);font-weight:700}
+  .quiz{margin-top:10px;background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:7px 11px}
+  .quiz h3{margin:0 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .quiz .q{font-weight:600}
+  .quiz .a{margin-top:6px;display:none;border-left:3px solid var(--ok);padding:2px 0 2px 10px}
+  .quiz .a .ans{color:var(--ok);font-weight:600}
+  .quiz .row{display:flex;gap:6px;margin-top:6px}
+  .nav{font-size:13px;margin:0 0 2px;color:var(--muted)}
+  .nav a{color:var(--blue);text-decoration:none;margin-right:10px}
+  .nav b{margin-right:10px;color:var(--fg)}
+  body.embed .wrap{padding:0 6px 4px}
+  body.embed #dp{max-height:240px} body.embed #rp{max-height:240px}
+  body.embed .legend{margin:0;font-size:11px}
+  body.embed .controls{gap:3px 12px;margin-top:0}
+  body.embed .buttons{gap:4px}
+  body.embed button{font-size:12px;padding:2px 8px}
+  body.embed .slider input{height:22px}
+  body.embed .slider label{font-size:13px;min-width:120px}
+  body.embed .explain{font-size:12.5px;padding:3px 9px;margin-top:3px;min-height:0}
+  body.embed .readout{font-size:12px;margin-top:3px;padding:3px 9px;gap:0 10px;grid-template-columns:repeat(3,1fr)}
+  body.embed .xtra{display:none}
+  @media (max-height:500px){header{display:none}}
+  @media (max-width:640px){
+    .wrap{padding:4px 8px 12px}
+    header h1{font-size:26px}
+    .controls{gap:10px;margin-top:8px}
+    .slider{flex:1 1 100%}
+    .slider label{min-width:130px;font-size:15px}
+    input[type=range]{height:36px}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:26px;height:26px}
+    .buttons{width:100%}
+    .buttons button{flex:1;min-height:42px;font-size:15px;padding:6px 4px}
+    .buttons .lbl{width:100%}
+    .sep{display:none}
+    .readout{grid-template-columns:1fr;font-size:13px}
+    body.embed .readout{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Heat Sink Explorer</h1>
+    <div class="nav"><a href="thermal_network_explorer.html">← Steady state</a><b>Heat sink design</b></div>
+    <p>Aluminium plate-fin heat sink, fins 1.5 mm thick. Natural convection: fins vertical, Bar-Cohen–Rohsenow correlation. Forced: Teertstra correlation with the air speed in the channels (fan pressure drop not modelled). Radiation from the outer envelope only. A first-cut design tool, ±25 %.</p>
+  </header>
+
+  <div class="vis">
+    <div id="dbox"><svg id="dp" viewBox="0 0 380 310" role="img" aria-label="Heat sink cross-section with fin temperatures"></svg></div>
+    <div id="rbox"><svg id="rp" viewBox="0 0 420 290" role="img" aria-label="Heat sink thermal resistance versus number of fins"></svg></div>
+  </div>
+  <div class="legend" id="legend"></div>
+
+  <div class="controls">
+    <div class="buttons">
+      <span class="lbl">Air:</span><button data-air="nat">Natural</button><button data-air="forced">Forced (fan)</button>
+      <span class="sep"></span>
+      <span class="lbl">Surface:</span><button data-eps="0.86">Black anodized</button><button data-eps="0.1">Bare</button><button data-eps="0.05">Polished</button>
+    </div>
+    <div class="slider"><label for="n">fins n = <span id="nv"></span></label><input id="n" type="range" min="2" max="40" step="1"></div>
+    <div class="slider"><label for="h">fin height H = <span id="hv"></span></label><input id="h" type="range" min="10" max="80" step="1"></div>
+    <div class="slider"><label for="l">length L = <span id="lv"></span></label><input id="l" type="range" min="50" max="300" step="5"></div>
+    <div class="slider"><label for="w">width W = <span id="wv"></span></label><input id="w" type="range" min="40" max="200" step="5"></div>
+    <div class="slider" id="ubox"><label for="u">air speed = <span id="uv"></span></label><input id="u" type="range" min="0.5" max="6" step="0.1"></div>
+    <div class="slider"><label for="p">heat load P = <span id="pv"></span></label><input id="p" type="range" min="5" max="150" step="1"></div>
+    <div class="buttons"><button id="best">Best fin count</button><button id="reset">Slide example</button></div>
+  </div>
+
+  <div class="explain" id="explain"></div>
+  <div class="readout" id="out"></div>
+
+  <div class="quiz">
+    <h3>Check yourself <span id="qn"></span></h3>
+    <div class="q" id="qq"></div>
+    <div class="a" id="qa"></div>
+    <div class="row buttons"><button id="qshow">Show answer</button><button id="qnext">Next ▶</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const TF = 1.5e-3, TB = 6e-3, KAL = 200, SIG = 5.67e-8, G = 9.81, TA = 40, TARGET = 1.45;
+  const KAIR = 0.0287, NU = 1.9e-5, ALF = 2.7e-5, PR = 0.70;
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  if (q.has('embed')) document.body.classList.add('embed');
+  const num = (k, d) => q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : d;
+  let air, eps;
+  function preset() { air = 'nat'; eps = 0.86; $('n').value = 10; $('h').value = 40; $('l').value = 100; $('w').value = 100; $('u').value = 2; $('p').value = 55; }
+  preset();
+  if (q.get('air') === 'forced') air = 'forced';
+  if (q.has('eps')) eps = num('eps', eps);
+  ['n', 'h', 'l', 'w', 'u', 'p'].forEach(k => { if (q.has(k)) $(k).value = q.get(k); });
+
+  const nMax = W => Math.max(2, Math.min(60, Math.floor((W - TF) / (TF + 1.2e-3)) + 1));
+
+  // thermal resistance of the heat sink for n fins; geometry in m
+  function sink(n, W, H, L, U, P) {
+    const s = (W - n * TF) / (n - 1);
+    if (s <= 0.8e-3) return null;
+    const Afin = 2 * n * H * L, Ab = (n - 1) * s * L, Arad = W * L + 2 * (H + TB) * L;
+    let dT = 50, r;
+    for (let it = 0; it < 40; it++) {
+      const Ts = TA + dT, beta = 1 / ((Ts + TA) / 2 + 273.15);
+      let Nu;
+      if (air === 'nat') {
+        const Ra = G * beta * dT * s ** 3 / (NU * ALF), El = Ra * s / L;
+        Nu = Math.pow(576 / (El * El) + 2.873 / Math.sqrt(El), -0.5);
+      } else {
+        const Re = U * s / NU * s / L;
+        const a = Math.pow(Re * PR / 2, -3), b = Math.pow(0.664 * Math.sqrt(Re) * Math.cbrt(PR) * Math.sqrt(1 + 3.65 / Math.sqrt(Re)), -3);
+        Nu = Math.pow(a + b, -1 / 3);
+      }
+      const h = Nu * KAIR / s;
+      const m = Math.sqrt(2 * h / (KAL * TF)), eta = Math.tanh(m * H) / (m * H);
+      const T1 = Ts + 273.15, T0 = TA + 273.15;
+      const hr = eps * SIG * (T1 ** 4 - T0 ** 4) / (T1 - T0);
+      const Gc = h * (Ab + eta * Afin), Gr = hr * Arad, Gt = Gc + Gr;
+      const dNew = P / Gt;
+      r = {s, h, hr, eta, m, Afin, Ab, Arad, Gc, Gr, R: 1 / Gt, Rc: 1 / Gc, Rr: 1 / Gr, Ts: TA + dNew, tip: 1 / Math.cosh(m * H)};
+      if (Math.abs(dNew - dT) < 0.01) break;
+      dT = 0.5 * dT + 0.5 * dNew;
+    }
+    return r;
+  }
+
+  const NS = 'http://www.w3.org/2000/svg';
+  function mk(svg) { const sc = innerWidth < 640 ? 1.3 : 1; return (tag, at, txt) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, k === 'font-size' && typeof at[k] === 'number' ? at[k] * sc : at[k]); if (txt != null) e.innerHTML = txt; svg.appendChild(e); return e; }; }
+  const tcol = T => { const u = Math.max(0, Math.min(1, (T - 25) / 125)); return `hsl(${220 - 220 * u},75%,${48 - 6 * u}%)`; };
+  const f0 = x => x.toFixed(0), f1 = x => x.toFixed(1), f2 = x => x.toFixed(2);
+
+  function drawSink(r, n, W, H) {
+    const svg = $('dp'); svg.innerHTML = ''; const el = mk(svg);
+    // scale: fit W x (H + TB) into 300 x 190
+    const sc = Math.min(270 / W, 160 / (H + TB)), ox = 175 - W * sc / 2, by = 222;
+    const defs = el('defs', {});
+    const Tb = r.Ts, Tt = TA + (r.Ts - TA) * r.tip;
+    defs.innerHTML = `<linearGradient id="fg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${tcol(Tb)}"/><stop offset="1" stop-color="${tcol(Tt)}"/></linearGradient>`;
+    // device
+    el('rect', {x: 175 - 0.008 * sc, y: by + TB * sc, width: 0.016 * sc, height: 8, fill: '#111827', rx: 1});
+    el('text', {x: 175, y: by + TB * sc + 24, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--muted)'}, `TO-247 below · ${$('p').value} W`);
+    // base
+    el('rect', {x: ox, y: by, width: W * sc, height: TB * sc, fill: tcol(Tb)});
+    // fins
+    const pitch = n > 1 ? (W - TF) / (n - 1) : 0;
+    for (let i = 0; i < n; i++) el('rect', {x: ox + i * pitch * sc, y: by - H * sc, width: Math.max(TF * sc, 1.2), height: H * sc, fill: 'url(#fg)'});
+    // dimensions
+    el('text', {x: 175, y: by - H * sc - 22, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--fg)'}, `W ${f0(W * 1e3)} mm · H ${f0(H * 1e3)} mm · spacing s = ${f1(r.s * 1e3)} mm`);
+    el('text', {x: 175, y: by - H * sc - 7, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--muted)'}, air === 'nat' ? 'fins vertical: air rises along them (into the page)' : 'fan blows along the fins (into the page)');
+    el('text', {x: ox + W * sc + 5, y: by + 10, 'font-size': 11, 'font-weight': 700, fill: tcol(Tb)}, f0(Tb) + '°C');
+    el('text', {x: ox + W * sc + 5, y: by - H * sc + 10, 'font-size': 11, fill: tcol(Tt)}, 'tip ' + f0(Tt) + '°');
+    // heat split bar
+    const fr = r.Gr / (r.Gc + r.Gr), bx = 30, bw = 320, yb = 292;
+    el('rect', {x: bx, y: yb, width: bw * (1 - fr), height: 12, fill: 'var(--conv)'});
+    el('rect', {x: bx + bw * (1 - fr), y: yb, width: bw * fr, height: 12, fill: 'var(--rad)'});
+    el('text', {x: bx, y: yb - 4, 'font-size': 11, fill: 'var(--conv)'}, `convection ${f0(100 * (1 - fr))} %`);
+    el('text', {x: bx + bw, y: yb - 4, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--rad)'}, `radiation ${f0(100 * fr)} %`);
+  }
+
+  function drawCurve(n, W, H, L, U, P, cur) {
+    const svg = $('rp'); svg.innerHTML = ''; const el = mk(svg);
+    const X0 = 48, X1 = 408, Y0 = 250, Y1 = 14, nm = nMax(W), pts = [];
+    for (let k = 2; k <= nm; k++) { const r = sink(k, W, H, L, U, P); if (r) pts.push([k, r.R, r.Rc]); }
+    const best = pts.reduce((b, p) => p[1] < b[1] ? p : b, pts[0]);
+    const ymax = Math.min(6, Math.max(...pts.map(p => p[1])) * 1.15, Math.max(best[1] * 4, TARGET * 1.3));
+    const X = k => X0 + (k - 2) / Math.max(1, nm - 2) * (X1 - X0), Y = v => Y0 - Math.min(v, ymax) / ymax * (Y0 - Y1);
+    const step = ymax > 3 ? 1 : ymax > 1.5 ? 0.5 : ymax > 0.6 ? 0.2 : 0.1;
+    for (let v = 0; v <= ymax + 1e-9; v += step) { el('line', {x1: X0, x2: X1, y1: Y(v), y2: Y(v), stroke: 'var(--grid)'}); el('text', {x: X0 - 5, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--muted)'}, +v.toFixed(1)); }
+    const xs = nm > 30 ? 10 : 5;
+    for (let k = 5; k <= nm; k += xs) { el('line', {x1: X(k), x2: X(k), y1: Y0, y2: Y1, stroke: 'var(--grid)'}); el('text', {x: X(k), y: Y0 + 15, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--muted)'}, k); }
+    if (TARGET < ymax) {
+      el('line', {x1: X0, x2: X1, y1: Y(TARGET), y2: Y(TARGET), stroke: 'var(--tgt)', 'stroke-dasharray': '6 4', 'stroke-width': 1.5});
+      el('text', {x: X1, y: Y(TARGET) + 13, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--tgt)'}, 'example needs ≤ 1.45');
+    }
+    const path = (i, col, dash) => { let d = ''; pts.forEach((p, j) => d += (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[i]).toFixed(1)); el('path', {d, fill: 'none', stroke: col, 'stroke-width': 2.2, 'stroke-dasharray': dash}); };
+    path(2, 'var(--conv)', '6 3'); path(1, 'var(--tot)', '');
+    el('circle', {cx: X(best[0]), cy: Y(best[1]), r: 4, fill: 'var(--tgt)'});
+    el('text', {x: X(best[0]), y: Y(best[1]) + 16, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--tgt)'}, 'best n = ' + best[0]);
+    el('circle', {cx: X(n), cy: Y(cur.R), r: 5.5, fill: '#fff', stroke: 'var(--tot)', 'stroke-width': 2.5});
+    el('text', {x: X1, y: Y1 + 12, 'text-anchor': 'end', 'font-size': 12, 'font-weight': 700, fill: 'var(--tot)'}, `R<tspan baseline-shift="sub" font-size="75%">sa</tspan> = ${f2(cur.R)} K/W`);
+    el('text', {x: 12, y: (Y0 + Y1) / 2, transform: `rotate(-90 12 ${(Y0 + Y1) / 2})`, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted)'}, 'R<tspan baseline-shift="sub" font-size="75%">sa</tspan> (K/W)');
+    el('text', {x: (X0 + X1) / 2, y: 284, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted)'}, 'number of fins n');
+    return best;
+  }
+
+  function compute() {
+    const W = +$('w').value * 1e-3, H = +$('h').value * 1e-3, L = +$('l').value * 1e-3, U = +$('u').value, P = +$('p').value;
+    const nm = nMax(W); $('n').max = nm; if (+$('n').value > nm) $('n').value = nm;
+    const n = +$('n').value;
+    document.querySelectorAll('[data-air]').forEach(b => b.classList.toggle('on', b.dataset.air === air));
+    document.querySelectorAll('[data-eps]').forEach(b => b.classList.toggle('on', +b.dataset.eps === eps));
+    $('ubox').style.opacity = air === 'forced' ? 1 : .4; $('u').disabled = air !== 'forced';
+    $('nv').textContent = n; $('hv').textContent = $('h').value + ' mm'; $('lv').textContent = $('l').value + ' mm';
+    $('wv').textContent = $('w').value + ' mm'; $('uv').textContent = U.toFixed(1) + ' m/s'; $('pv').textContent = P + ' W';
+    $('legend').innerHTML = `<span><i style="background:var(--tot);height:3px"></i>R<sub>sa</sub> total</span><span><i style="background:var(--conv);height:3px"></i>convection only</span><span><i style="background:var(--tgt)"></i>best fin count</span><span><i style="background:var(--rad)"></i>radiation share</span>`;
+    const r = sink(n, W, H, L, U, P);
+    drawSink(r, n, W, H);
+    const best = drawCurve(n, W, H, L, U, P, r);
+    const fr = r.Gr / (r.Gc + r.Gr), ok = r.R <= TARGET;
+    $('out').innerHTML =
+      `<div><span class="k">R<sub>sa</sub>:</span> <span class="${ok ? 'good' : 'warn'}">${f2(r.R)} K/W</span> (example needs ≤ 1.45)</div>` +
+      `<div><span class="k">sink temperature at ${P} W:</span> ${f0(r.Ts)} °C (T<sub>a</sub> = 40 °C)</div>` +
+      `<div><span class="k">h<sub>conv</sub> / h<sub>rad</sub>:</span> ${f1(r.h)} / ${f1(r.hr)} W/(m²·K)</div>` +
+      `<div class="xtra"><span class="k">fin spacing / fin efficiency:</span> ${f1(r.s * 1e3)} mm / ${f0(r.eta * 100)} %</div>` +
+      `<div class="xtra"><span class="k">convection area:</span> ${f0((r.Afin + r.Ab) * 1e4)} cm² (radiating envelope ${f0(r.Arad * 1e4)} cm²)</div>` +
+      `<div class="xtra"><span class="k">best for this size:</span> n = ${best[0]}, ${f2(best[1])} K/W</div>`;
+    let t;
+    if (air === 'nat' && r.s < 6e-3 && n > best[0]) t = `Fins ${f1(r.s * 1e3)} mm apart are too close for natural convection: the warm boundary layers of neighbouring fins merge and the channel chokes. More area, but less air: R<sub>sa</sub> rises again. Best here: ${best[0]} fins (≈ ${f1(((W - best[0] * TF) / (best[0] - 1)) * 1e3)} mm spacing).`;
+    else if (air === 'nat' && eps < 0.2) t = `A ${eps === 0.1 ? 'bare' : 'polished'} surface (ε = ${eps}) hardly radiates: only ${f0(fr * 100)} % of the heat leaves by radiation. Black anodizing (ε = 0.86) would carry a large share in natural convection.`;
+    else if (air === 'nat' && fr > 0.2) t = `In natural convection radiation carries ${f0(fr * 100)} % of the heat: h<sub>rad</sub> = ${f1(r.hr)} W/(m²·K) is similar to h<sub>conv</sub> = ${f1(r.h)}. That is why naturally cooled heat sinks are black anodized.`;
+    else if (air === 'forced' && fr < 0.08) t = `With ${U.toFixed(1)} m/s of air, h<sub>conv</sub> = ${f1(r.h)} W/(m²·K) and radiation is only ${f0(fr * 100)} %. Anodizing hardly matters with a fan; dense, thin fins and enough air flow do. (Real fans lose flow through dense fins: check the fan curve.)`;
+    else if (r.eta < 0.75) t = `Fin efficiency is only ${f0(r.eta * 100)} %: the fin tips are much cooler than the base, so the extra height adds little. Thicker fins or copper help more than taller fins.`;
+    else t = `Each fin adds area but narrows the channels. Slide n and watch the trade-off; the green dot is the best fin count for this size and air flow.`;
+    $('explain').innerHTML = t;
+    $('best').onclick = () => { $('n').value = best[0]; compute(); };
+  }
+
+  ['n', 'h', 'l', 'w', 'u', 'p'].forEach(id => $(id).addEventListener('input', compute));
+  document.querySelectorAll('[data-air]').forEach(b => b.onclick = () => { air = b.dataset.air; compute(); });
+  document.querySelectorAll('[data-eps]').forEach(b => b.onclick = () => { eps = +b.dataset.eps; compute(); });
+  $('reset').onclick = () => { preset(); compute(); };
+
+  const QZ = [
+    ['Natural convection, 100 × 100 mm base, 40 mm fins. Slide n from 4 to 40. Why does R<sub>sa</sub> first fall and then rise?',
+     'More fins add area, but they also narrow the channels. In natural convection the air is driven only by buoyancy; when the spacing drops below about twice the boundary-layer thickness (a few mm), the warm layers merge and the flow chokes. The optimum here is around 6–8 mm spacing.'],
+    ['Natural convection: switch between black anodized and bare aluminium. How much does R<sub>sa</sub> change? Now repeat with a fan at 3 m/s.',
+     'Natural: black anodizing lowers R<sub>sa</sub> noticeably, since h<sub>rad</sub> ≈ 6–7 W/(m²·K) is as large as h<sub>conv</sub>. With a fan h<sub>conv</sub> is several times larger and radiation only adds a few percent, so the surface finish hardly matters.'],
+    ['Switch to forced air. Where is the best fin count now, and why is it different?',
+     'The fan pushes air through narrow channels, so dense fins don\'t choke the flow (in this model the air speed in the channel is fixed). The optimum moves to many more, closely spaced fins. In practice the fan\'s pressure–flow curve limits this: denser fins mean less flow.'],
+    ['Raise the fin height from 40 to 80 mm in forced air. Does R<sub>sa</sub> halve?',
+     'No. Fin efficiency drops: heat must be conducted along a thin aluminium fin, and with a high h the tip gets much cooler than the base (see the colour gradient). Each extra millimetre is worth less than the one before. Thicker fins or copper fins help when h is high.'],
+    ['Find a natural-convection design that meets the slide example (R<sub>sa</sub> ≤ 1.45 K/W at 55 W). What size do you need, and what changes with a fan?',
+     'Around 100 × 100 mm with 40 mm black fins and about 10 fins just meets it. With a 2 m/s fan, a heat sink a fraction of that size does the same job. This is the power-density argument from the start of the lecture.'],
+  ];
+  let qi = 0;
+  function showQ() { $('qn').textContent = `(${qi + 1}/${QZ.length})`; $('qq').innerHTML = QZ[qi][0]; $('qa').innerHTML = '<span class="ans">Answer: </span>' + QZ[qi][1]; $('qa').style.display = 'none'; }
+  $('qshow').onclick = () => $('qa').style.display = 'block';
+  $('qnext').onclick = () => { qi = (qi + 1) % QZ.length; showQ(); };
+  showQ();
+  compute();
+  let rw = 0; addEventListener('resize', () => { const w = $('dp').clientWidth; if (Math.abs(w - rw) > 30) { rw = w; compute(); } });
+})();
+</script>
+</body>
+</html>

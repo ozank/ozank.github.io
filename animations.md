@@ -39,3 +39,5 @@ permalink: /animations/index.html
 * [Boost PFC](./presentations/interactive/pfc_boost_explorer.html)
 * [Inductor Design](./presentations/interactive/inductor_design_explorer.html)
 * [Winding Loss & Interleaving](./presentations/interactive/winding_loss_explorer.html)
+* [Thermal Network](./presentations/interactive/thermal_network_explorer.html)
+* [Heat Sink Design](./presentations/interactive/heatsink_explorer.html)
