@@ -19,6 +19,8 @@ permalink: /animations/index.html
 * [Energy Conversion - Junkyard Magnet](./presentations/interactive/junkyard_magnet_explorer.html)
 * [Reluctance Motor](./presentations/interactive/reluctance_motor_explorer.html)
 * [Multiply-Excited Systems - Torque](./presentations/interactive/multiply_excited_explorer.html)
+* [DC Machine Commutator](./presentations/interactive/dc_commutator_explorer.html)
+* [DC Motor](./presentations/interactive/dc_motor_explorer.html)
 
 ## EE-463 Power Electronics
 

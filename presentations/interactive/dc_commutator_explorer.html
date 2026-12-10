@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DC Commutator Explorer</title>
+<link href="https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2937; --muted:#6b7280; --grid:#e5e7eb; --panel:#f8fafc;
+    --c1:#c0392b; --c2:#1f5fa8; --ok:#047857;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:960px;margin:0 auto;padding:6px 14px 10px}
+  header h1{font-family:'Yanone Kaffeesatz',sans-serif;font-weight:400;font-size:30px;margin:2px 0 0}
+  header p{margin:0 0 4px;color:var(--muted)}
+  svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+  svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .figs{display:grid;grid-template-columns:44fr 56fr;gap:4px 16px;align-items:start}
+  .panel-t{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:2px 0 0}
+  .controls{display:flex;flex-wrap:wrap;gap:2px 22px;align-items:center;margin-top:6px}
+  .slider{display:flex;align-items:center;gap:8px;flex:1 1 260px;min-width:0}
+  .slider label{white-space:nowrap;font-weight:600;min-width:112px}
+  .slider input{flex:1;min-width:0;accent-color:#374151}
+  .buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .buttons .lbl{font-size:12px;color:var(--muted);margin-right:-2px}
+  button{font:inherit;font-size:13px;padding:4px 11px;border:1px solid #d1d5db;border-radius:6px;
+    background:#fff;color:var(--fg);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:hover{background:#f3f4f6}
+  button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  button.go{background:#047857;color:#fff;border-color:#047857}
+  input[type=range]{height:28px;touch-action:pan-y}
+  .readout{display:grid;grid-template-columns:1fr 1fr;gap:1px 14px;font-size:13px;margin-top:4px;
+    background:var(--panel);padding:6px 11px;border-radius:8px;border:1px solid var(--grid)}
+  .readout .k{color:var(--muted)}
+  .readout .full{grid-column:1/-1}
+  .tabs{display:flex;gap:4px;margin:2px 0 0}
+  .tabs button{font-size:12px;padding:2px 9px}
+  .quiz{margin-top:10px;background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:7px 11px}
+  .quiz h3{margin:0 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .quiz .q{font-weight:600}
+  .quiz .a{margin-top:4px;color:var(--ok);display:none}
+  .quiz .row{display:flex;gap:6px;margin-top:6px}
+  #svgM{cursor:grab;touch-action:none}
+
+  body.embed header, body.embed .quiz, body.embed .panel-t, body.embed .hide-embed{display:none}
+  body.embed .wrap{padding:0 6px 2px}
+  body.embed .figs{gap:0 10px}
+  body.embed #svgM{max-height:300px}
+  body.embed #svgT{max-height:215px}
+  body.embed .tabs{margin:0}
+  body.embed .controls{gap:0 16px;margin-top:0}
+  body.embed .slider{flex:1 1 230px}
+  body.embed .slider label{font-size:13px;min-width:96px}
+  body.embed input[type=range]{height:22px}
+  body.embed .buttons{gap:4px}
+  body.embed button{font-size:12px;padding:2px 8px}
+  body.embed .readout{margin-top:2px;padding:3px 9px;font-size:12px}
+
+  @media (max-width:700px){
+    .wrap{display:flex;flex-direction:column;padding:4px 8px 14px}
+    .figs{display:contents}
+    header{order:0} #left{order:1} .controls{order:2} #right{order:3} .quiz{order:4}
+    header h1{font-size:26px}
+    #svgM{max-width:400px;margin:0 auto}
+    .controls{gap:4px;margin-top:4px}
+    .slider{flex:1 1 100%}
+    .slider label{min-width:110px;font-size:15px}
+    input[type=range]{height:36px}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:26px;height:26px}
+    .buttons{width:100%}
+    .buttons button{flex:1;min-height:42px;font-size:14px;padding:6px 4px}
+    .buttons .lbl{width:100%}
+    .panel-t{margin-top:10px}
+    .tabs button{min-height:34px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>DC Commutator Explorer</h1>
+    <p>A two-pole DC machine. The brushes connect the coil that is under the poles; the commutator swaps
+      the connection every time a coil passes the neutral axis. Add coils and watch the output smooth out.</p>
+  </header>
+
+  <div class="figs">
+    <div id="left">
+      <div class="panel-t">End view: connected coil in colour (⊙ out, ⊗ into page). Drag the rotor.</div>
+      <svg id="svgM" viewBox="0 0 400 370" role="img" aria-label="Rotor with coils, commutator and brushes between two poles"></svg>
+      <div class="buttons" id="fieldBtns" style="justify-content:center;margin-top:2px">
+        <span class="lbl">Field:</span><button data-f="u">Uniform (slide figure)</button><button data-f="s">Pole shoes (radial)</button>
+      </div>
+    </div>
+    <div id="right">
+      <div class="tabs"><button id="tabE">Voltage at the brushes</button><button id="tabT">Torque</button></div>
+      <svg id="svgT" viewBox="0 0 400 236" role="img" aria-label="Coil and brush waveforms versus rotor angle"></svg>
+      <div class="readout" id="out"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="buttons" id="nBtns">
+      <span class="lbl">Coils:</span>
+      <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button>
+      <button data-n="4">4</button><button data-n="6">6</button><button data-n="12">12</button>
+    </div>
+    <div class="buttons">
+      <span class="lbl">Rotor:</span><button id="bGo" class="go">▶ Rotate</button>
+    </div>
+    <div class="slider"><label for="iN">Speed = <span id="vN"></span></label><input id="iN" type="range" min="0" max="3000" step="50"></div>
+    <div class="slider"><label for="iI">Current = <span id="vI"></span></label><input id="iI" type="range" min="0" max="5" step="0.1"></div>
+    <div class="slider"><label for="iTh">θ = <span id="vTh"></span></label><input id="iTh" type="range" min="0" max="359" step="1"></div>
+  </div>
+
+  <div class="quiz">
+    <h3>Check yourself <span id="qn"></span></h3>
+    <div class="q" id="qq"></div>
+    <div class="a" id="qa"></div>
+    <div class="row buttons"><button id="qset">Set it up</button><button id="qshow">Show answer</button><button id="qnext">Next ▶</button></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  if (q.has('embed')) document.body.classList.add('embed');
+  const C = {c1:'#c0392b', c2:'#1f5fa8', fg:'#1f2937', mut:'#6b7280', grid:'#e5e7eb', iron:'#d9dde3',
+             iron2:'#c4cad3', ok:'#047857', cu:'#c98a3c', cu2:'#8a5a1f', flux:'#e0a800', N:'#c0392b', S:'#1f5fa8'};
+  const D2R = Math.PI / 180, TAU = 2 * Math.PI;
+
+  // ---------- model ----------
+  // Two-pole machine, N turns per coil, rotor radius R, length L, gap field B0.
+  // Coil side at angle a (from +x, the S-pole axis) sees radial field B0·f(a).
+  // Single coil: Φmax = 2·B0·R·L, peak EMF = N·ω·Φmax, peak torque = N·Φmax·I.
+  const P = {N: 100, B0: 0.5, R: 0.02, L: 0.04};
+  const PHI = 2 * P.B0 * P.R * P.L;              // 8e-4 Wb
+  const S = {n: 1, field: 'u', rpm: 1500, I: 3, th: 30 * D2R, tab: 'E', run: false};
+
+  const wrap = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+  function f(a) {                                   // normalised radial field at angle a
+    if (S.field === 'u') return Math.cos(a);
+    const s = x => Math.min(1, Math.max(0, (70 - Math.abs(wrap(x)) / D2R) / 20 + 0.5)); // pole arc 140°, 20° fringe
+    return s(a) - s(a - Math.PI);
+  }
+  const alpha = (th, k) => th + k * Math.PI / S.n;
+  function selected(th) {                           // coil whose sides are nearest the pole axes
+    let best = 0, bd = 9;
+    for (let k = 0; k < S.n; k++) {
+      let a = alpha(th, k) % Math.PI; if (a < 0) a += Math.PI;
+      const d = Math.min(a, Math.PI - a);
+      if (d < bd - 1e-9) { bd = d; best = k; }
+    }
+    return best;
+  }
+  const w = () => S.rpm * TAU / 60;
+  const Epk = () => P.N * w() * PHI;
+  const Tpk = () => P.N * PHI * S.I;
+  const peak = () => S.tab === 'E' ? Epk() : Tpk();
+  const brush = th => Math.abs(f(alpha(th, selected(th))));      // normalised brush output
+  function stats() {
+    let s = 0, mn = 9, mx = 0; const M = 1440;
+    for (let i = 0; i < M; i++) { const v = brush(i * TAU / M); s += v; mn = Math.min(mn, v); mx = Math.max(mx, v); }
+    return {avg: s / M, min: mn, max: mx};
+  }
+
+  // ---------- svg helpers ----------
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(svgNS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(parent, x, y, s, attrs = {}) {
+    const t = el('text', Object.assign({x, y, 'font-size': 11, fill: C.mut}, attrs), parent);
+    t.innerHTML = s; return t;
+  }
+  function fmt(x, d = 3) {
+    if (!isFinite(x)) return '—';
+    if (Math.abs(x) < 5e-4) return '0';
+    return (+x.toPrecision(d)).toString();
+  }
+  const pol = (cx, cy, r, a) => [cx + r * Math.cos(a), cy - r * Math.sin(a)];
+  function sector(cx, cy, r1, r2, a1, a2) {          // annular sector, angles CCW from +x
+    const [x1, y1] = pol(cx, cy, r2, a1), [x2, y2] = pol(cx, cy, r2, a2);
+    const [x3, y3] = pol(cx, cy, r1, a2), [x4, y4] = pol(cx, cy, r1, a1);
+    const lg = (a2 - a1) > Math.PI ? 1 : 0;
+    return `M${x1},${y1} A${r2},${r2} 0 ${lg} 0 ${x2},${y2} L${x3},${y3} A${r1},${r1} 0 ${lg} 1 ${x4},${y4} Z`;
+  }
+
+  // ---------- machine drawing ----------
+  const CX = 200, CY = 178, RR = 112;
+  function drawMachine() {
+    const g = $('svgM'); g.innerHTML = '';
+    if (S.field === 'u') {
+      // flat magnet blocks and straight field lines (as in the slide figure)
+      el('rect', {x: 8, y: 52, width: 46, height: 252, rx: 4, fill: C.N, opacity: .85}, g);
+      el('rect', {x: 346, y: 52, width: 46, height: 252, rx: 4, fill: C.S, opacity: .85}, g);
+      txt(g, 31, 186, 'N', {'font-size': 22, fill: '#fff', 'text-anchor': 'middle', 'font-weight': 700});
+      txt(g, 369, 186, 'S', {'font-size': 22, fill: '#fff', 'text-anchor': 'middle', 'font-weight': 700});
+    } else {
+      el('circle', {cx: CX, cy: CY, r: 168, fill: 'none', stroke: C.iron2, 'stroke-width': 18}, g);
+      el('path', {d: sector(CX, CY, RR + 8, 160, 110 * D2R, 250 * D2R), fill: C.N, opacity: .85}, g);
+      el('path', {d: sector(CX, CY, RR + 8, 160, -70 * D2R, 70 * D2R), fill: C.S, opacity: .85}, g);
+      txt(g, CX - 140, CY + 7, 'N', {'font-size': 22, fill: '#fff', 'text-anchor': 'middle', 'font-weight': 700});
+      txt(g, CX + 140, CY + 7, 'S', {'font-size': 22, fill: '#fff', 'text-anchor': 'middle', 'font-weight': 700});
+    }
+    // rotor
+    el('circle', {cx: CX, cy: CY, r: RR, fill: C.iron, stroke: C.iron2, 'stroke-width': 2}, g);
+    // field lines
+    if (S.field === 'u') {
+      for (let y = 66; y <= 290; y += 22)
+        el('line', {x1: 56, y1: y, x2: 344, y2: y, stroke: C.flux, 'stroke-width': 1.2, opacity: .7, 'marker-end': ''}, g);
+      for (let y = 66; y <= 290; y += 44) el('path', {d: `M${292},${y} l-8,-4 v8 z`, fill: C.flux}, g);
+    } else {
+      for (let d = -60; d <= 60; d += 15) for (const c of [0, 180]) {
+        const a = (c + d) * D2R, [x1, y1] = pol(CX, CY, RR + 8, a), [x2, y2] = pol(CX, CY, RR - 2, a);
+        el('line', {x1, y1, x2, y2, stroke: C.flux, 'stroke-width': 1.6}, g);
+      }
+    }
+    // neutral axis
+    el('line', {x1: CX, y1: CY - RR - 22, x2: CX, y2: CY + RR + 22, stroke: C.mut, 'stroke-dasharray': '4 4', 'stroke-width': 1}, g);
+    txt(g, CX + 4, CY + RR + 18, 'neutral axis', {'font-size': 10});
+
+    const ks = selected(S.th);
+    // active coil connection (end connection, behind commutator)
+    const as = alpha(S.th, ks);
+    const [ax, ay] = pol(CX, CY, RR - 14, as), [bx, by] = pol(CX, CY, RR - 14, as + Math.PI);
+    el('line', {x1: ax, y1: ay, x2: bx, y2: by, stroke: C.c1, 'stroke-width': 2, opacity: .45}, g);
+    // conductors
+    for (let k = 0; k < S.n; k++) for (const side of [0, 1]) {
+      const a = alpha(S.th, k) + side * Math.PI, [x, y] = pol(CX, CY, RR - 14, a);
+      const act = k === ks;
+      const fv = f(a);
+      el('circle', {cx: x, cy: y, r: S.n > 6 ? 6.5 : 8, fill: act ? '#fff' : '#eef0f3',
+        stroke: act ? C.c1 : '#9ca3af', 'stroke-width': act ? 2.2 : 1.2}, g);
+      if (act && Math.abs(fv) > 1e-6) {
+        const r = S.n > 6 ? 3.6 : 4.6;
+        if (fv > 0) el('circle', {cx: x, cy: y, r: 2.2, fill: C.c1}, g);       // ⊙ out of page
+        else { el('line', {x1: x - r, y1: y - r, x2: x + r, y2: y + r, stroke: C.c1, 'stroke-width': 1.8}, g);
+               el('line', {x1: x - r, y1: y + r, x2: x + r, y2: y - r, stroke: C.c1, 'stroke-width': 1.8}, g); }
+      }
+      if (side === 0 && S.n <= 6) {
+        const [lx, ly] = pol(CX, CY, RR - 32, a);
+        txt(g, lx, ly + 4, String(k + 1), {'text-anchor': 'middle', 'font-size': 10, fill: act ? C.c1 : C.mut, 'font-weight': act ? 700 : 400});
+      }
+    }
+    // commutator: 2n segments, rotating with the rotor; brushes fixed on the pole axis
+    const half = Math.PI / (2 * S.n), gap = Math.min(0.06, half * 0.25);
+    for (let k = 0; k < S.n; k++) for (const side of [0, 1]) {
+      const a = alpha(S.th, k) + side * Math.PI;
+      el('path', {d: sector(CX, CY, 22, 40, a - half + gap, a + half - gap), fill: k === ks ? C.cu : '#e8d3b4',
+        stroke: C.cu2, 'stroke-width': .8}, g);
+    }
+    el('circle', {cx: CX, cy: CY, r: 8, fill: '#6b7280'}, g);
+    el('rect', {x: CX + 40, y: CY - 7, width: 18, height: 14, fill: '#111827', rx: 2}, g);
+    el('rect', {x: CX - 58, y: CY - 7, width: 18, height: 14, fill: '#111827', rx: 2}, g);
+    txt(g, CX + 49, CY + 22, '+', {'text-anchor': 'middle', 'font-size': 14, fill: C.fg, 'font-weight': 700});
+    txt(g, CX - 49, CY + 22, '−', {'text-anchor': 'middle', 'font-size': 14, fill: C.fg, 'font-weight': 700});
+    // torque / rotation arrow
+    const a1 = 35 * D2R, a2 = 70 * D2R, r = RR + 12;
+    const [p1x, p1y] = pol(CX, CY, r, a1), [p2x, p2y] = pol(CX, CY, r, a2);
+    el('path', {d: `M${p1x},${p1y} A${r},${r} 0 0 0 ${p2x},${p2y}`, fill: 'none', stroke: C.fg, 'stroke-width': 1.6}, g);
+    el('path', {d: `M${p2x},${p2y} l2,9 l7,-7 z`, fill: C.fg}, g);
+    txt(g, p2x + 6, p2y - 4, 'ω', {'font-size': 13, fill: C.fg});
+    txt(g, 200, 366, `θ = ${Math.round(((S.th / D2R) % 360 + 360) % 360)}°  ·  coil ${ks + 1} connected`, {'text-anchor': 'middle', 'font-size': 12, fill: C.fg});
+  }
+
+  // ---------- waveform plot ----------
+  function drawPlot(st) {
+    const g = $('svgT'); g.innerHTML = '';
+    const X0 = 40, X1 = 390, Y0 = 14, Y1 = 206;
+    const pk = peak(), ymax = pk > 0 ? pk * 1.12 : 1, ymin = -ymax;
+    const X = d => X0 + (X1 - X0) * d / 360, Y = v => Y1 - (Y1 - Y0) * (v - ymin) / (ymax - ymin);
+    for (let d = 0; d <= 360; d += 90) {
+      el('line', {x1: X(d), y1: Y0, x2: X(d), y2: Y1, stroke: C.grid}, g);
+      txt(g, X(d), Y1 + 13, d + '°', {'text-anchor': 'middle'});
+    }
+    el('line', {x1: X0, y1: Y(0), x2: X1, y2: Y(0), stroke: '#9ca3af'}, g);
+    const unit = S.tab === 'E' ? 'V' : 'N·m';
+    for (const v of [pk, -pk]) if (pk > 0) {
+      el('line', {x1: X0, y1: Y(v), x2: X1, y2: Y(v), stroke: C.grid, 'stroke-dasharray': '2 3'}, g);
+      txt(g, X0 - 4, Y(v) + 4, fmt(v, 3), {'text-anchor': 'end'});
+    }
+    txt(g, X0 - 4, Y(0) + 4, '0', {'text-anchor': 'end'});
+    txt(g, X1, Y1 + 26, 'θ', {'text-anchor': 'end', 'font-size': 12});
+    txt(g, 4, 10, S.tab === 'E' ? 'e (V)' : 'T (N·m)', {'font-size': 11});
+    if (pk <= 0) { txt(g, 215, 110, S.tab === 'E' ? 'Speed is zero: no EMF' : 'Current is zero: no torque', {'text-anchor': 'middle', 'font-size': 13, fill: C.fg}); return; }
+    // individual coils
+    const many = S.n > 4;
+    for (let k = 0; k < S.n; k++) {
+      let d = '';
+      for (let i = 0; i <= 360; i += 2) d += (i ? 'L' : 'M') + X(i) + ',' + Y(pk * f(i * D2R + k * Math.PI / S.n));
+      el('path', {d, fill: 'none', stroke: many ? '#cbd5e1' : `hsl(${210 + k * 40},55%,65%)`, 'stroke-width': 1.1}, g);
+    }
+    // brush output
+    let d = '';
+    for (let i = 0; i <= 720; i++) { const th = i * TAU / 720; d += (i ? 'L' : 'M') + X(i / 2) + ',' + Y(pk * brush(th)); }
+    el('path', {d, fill: 'none', stroke: S.tab === 'E' ? C.c1 : C.c2, 'stroke-width': 2.6}, g);
+    // average
+    el('line', {x1: X0, y1: Y(pk * st.avg), x2: X1, y2: Y(pk * st.avg), stroke: C.ok, 'stroke-width': 1.5, 'stroke-dasharray': '6 4'}, g);
+    txt(g, X1 - 2, Y(pk * st.avg) + 13, 'average ' + fmt(pk * st.avg, 3) + ' ' + unit, {'text-anchor': 'end', fill: C.ok, 'font-weight': 600});
+    // cursor
+    const deg = ((S.th / D2R) % 360 + 360) % 360;
+    el('line', {x1: X(deg), y1: Y0, x2: X(deg), y2: Y1, stroke: C.fg, 'stroke-width': 1}, g);
+    el('circle', {cx: X(deg), cy: Y(pk * brush(S.th)), r: 4.5, fill: S.tab === 'E' ? C.c1 : C.c2}, g);
+    txt(g, X0 + 4, Y0 + 10, 'thin: each coil · thick: at the brushes', {'font-size': 10});
+  }
+
+  function update() {
+    const st = stats(), pk = peak(), unit = S.tab === 'E' ? 'V' : 'N·m';
+    drawMachine(); drawPlot(st);
+    const rip = st.max > 0 ? (st.max - st.min) / st.max * 100 : 0;
+    $('out').innerHTML =
+      `<div><span class="k">Single-coil peak:</span> ${fmt(pk, 3)} ${unit}</div>` +
+      `<div><span class="k">Now:</span> ${fmt(pk * brush(S.th), 3)} ${unit}</div>` +
+      `<div><span class="k">Average:</span> <b>${fmt(pk * st.avg, 3)} ${unit}</b> (${fmt(st.avg, 3)} × peak)</div>` +
+      `<div><span class="k">Minimum:</span> ${fmt(pk * st.min, 3)} ${unit}</div>` +
+      `<div><span class="k">Ripple (max−min)/max:</span> <b>${rip < 0.05 ? '0' : fmt(rip, 3)} %</b></div>` +
+      `<div><span class="k">Commutator segments:</span> ${2 * S.n}</div>` +
+      `<div class="full hide-embed"><span class="k">${S.tab === 'E'
+        ? `e = N ω Φ<sub>max</sub> f(θ), N = ${P.N}, Φ<sub>max</sub> = 2B<sub>0</sub>RL = ${fmt(PHI * 1e3, 3)} mWb, ω = ${fmt(w(), 3)} rad/s`
+        : `T = N Φ<sub>max</sub> I f(θ), I = ${fmt(S.I, 2)} A. Torque does not depend on speed.`}</span></div>`;
+    syncLabels();
+  }
+
+  // ---------- inputs ----------
+  function syncLabels() {
+    $('vN').textContent = S.rpm + ' rpm'; $('vI').textContent = fmt(S.I, 2) + ' A';
+    $('vTh').textContent = Math.round(((S.th / D2R) % 360 + 360) % 360) + '°';
+    $('iTh').value = Math.round(((S.th / D2R) % 360 + 360) % 360);
+    document.querySelectorAll('#nBtns button').forEach(b => b.classList.toggle('on', +b.dataset.n === S.n));
+    document.querySelectorAll('#fieldBtns button').forEach(b => b.classList.toggle('on', b.dataset.f === S.field));
+    $('tabE').classList.toggle('on', S.tab === 'E'); $('tabT').classList.toggle('on', S.tab === 'T');
+    $('bGo').textContent = S.run ? '❚❚ Pause' : '▶ Rotate';
+  }
+  function syncInputs() { $('iN').value = S.rpm; $('iI').value = S.I; syncLabels(); }
+  $('iN').addEventListener('input', e => { S.rpm = +e.target.value; update(); });
+  $('iI').addEventListener('input', e => { S.I = +e.target.value; update(); });
+  $('iTh').addEventListener('input', e => { S.th = +e.target.value * D2R; update(); });
+  document.querySelectorAll('#nBtns button').forEach(b => b.addEventListener('click', () => { S.n = +b.dataset.n; update(); }));
+  document.querySelectorAll('#fieldBtns button').forEach(b => b.addEventListener('click', () => { S.field = b.dataset.f; update(); }));
+  $('tabE').addEventListener('click', () => { S.tab = 'E'; update(); });
+  $('tabT').addEventListener('click', () => { S.tab = 'T'; update(); });
+
+  // rotation (shown slowed down: one turn in ~6 s)
+  let last = 0;
+  function tick(t) {
+    if (!S.run) return;
+    if (last) S.th = (S.th + (t - last) / 1000 * 60 * D2R) % TAU;
+    last = t; update(); requestAnimationFrame(tick);
+  }
+  function go() { if (S.run) return; S.run = true; last = 0; syncLabels(); requestAnimationFrame(tick); }
+  function hold() { S.run = false; syncLabels(); }
+  $('bGo').addEventListener('click', () => S.run ? hold() : go());
+
+  // drag the rotor
+  const svgM = $('svgM'); let drag = null;
+  function ang(ev) {
+    const r = svgM.getBoundingClientRect(), sx = 400 / r.width, sy = 370 / r.height;
+    return Math.atan2(-((ev.clientY - r.top) * sy - CY), (ev.clientX - r.left) * sx - CX);
+  }
+  svgM.addEventListener('pointerdown', ev => { hold(); drag = {a: ang(ev), th: S.th}; svgM.setPointerCapture(ev.pointerId); });
+  svgM.addEventListener('pointermove', ev => {
+    if (!drag) return; const a = ang(ev);
+    S.th = drag.th + wrap(a - drag.a); drag.th = S.th; drag.a = a; update();
+  });
+  svgM.addEventListener('pointerup', () => { drag = null; });
+  svgM.addEventListener('pointercancel', () => { drag = null; });
+
+  // ---------- quiz ----------
+  const QUIZ = [
+    ['One coil, uniform field, 1500 rpm. What does the voltage at the brushes look like, and what is its average?',
+     'A full-wave rectified sine: |e| = NωΦ<sub>max</sub>|cos θ|. Average = (2/π) × 12.6 V ≈ 8.0 V. The brushes work as a mechanical rectifier.',
+     {n: 1, field: 'u', rpm: 1500, tab: 'E', th: 30}],
+    ['Where is the coil when the commutator swaps the connection? Why there?',
+     'With its sides on the neutral axis (90° and 270°), between the poles. The coil EMF is zero there, so the current can be reversed without a big spark.',
+     {n: 1, field: 'u', rpm: 1500, tab: 'E', th: 88}],
+    ['Two coils, 90° apart. What are the ripple and the average now?',
+     'The output never drops below cos 45° = 0.71 of the peak: ripple 29 %. Average 0.90 × peak, because the connected coil is always the one near its peak.',
+     {n: 2, field: 'u', rpm: 1500, tab: 'E', th: 20}],
+    ['Twelve coils (24 segments). How close to DC is it?',
+     'Ripple below 1 % (min/max = cos 7.5° = 0.991), average 0.997 × peak. Real armatures have many coils (and connect them in series) for this reason.',
+     {n: 12, field: 'u', rpm: 1500, tab: 'E', th: 0}],
+    ['Switch to the Torque tab with one coil, then double the speed. What happens to the torque?',
+     'Nothing. T = NΦ<sub>max</sub>I|cos θ| depends on the current, not on the speed. The EMF doubles with speed; the torque follows the current.',
+     {n: 1, field: 'u', rpm: 3000, tab: 'T', th: 30, I: 3}],
+    ['Pole shoes (radial field), one coil. How does the waveform change? Then try two coils.',
+     'Flat top: the coil sides cut a constant B under the pole, so e is constant over most of the turn. Average rises from 0.64 to 0.78 × peak. With two coils one coil is always under a pole: an (ideally) flat output.',
+     {n: 1, field: 's', rpm: 1500, tab: 'E', th: 30}],
+  ];
+  let qi = 0;
+  function showQ() {
+    $('qn').textContent = `(${qi + 1}/${QUIZ.length})`;
+    $('qq').innerHTML = QUIZ[qi][0]; $('qa').innerHTML = QUIZ[qi][1]; $('qa').style.display = 'none';
+  }
+  $('qshow').addEventListener('click', () => { $('qa').style.display = 'block'; });
+  $('qnext').addEventListener('click', () => { qi = (qi + 1) % QUIZ.length; showQ(); });
+  $('qset').addEventListener('click', () => {
+    const p = QUIZ[qi][2]; hold();
+    S.n = p.n; S.field = p.field; S.rpm = p.rpm; S.tab = p.tab; S.th = p.th * D2R; if ('I' in p) S.I = p.I;
+    syncInputs(); update();
+  });
+
+  // URL options: n=, field=u|s, rpm=, I=, th=, tab=E|T, go
+  if (q.has('n')) S.n = Math.max(1, Math.min(12, +q.get('n') || 1));
+  if (q.get('field') === 's') S.field = 's';
+  if (q.has('rpm')) S.rpm = +q.get('rpm');
+  if (q.has('I')) S.I = +q.get('I');
+  if (q.has('th')) S.th = +q.get('th') * D2R;
+  if (q.get('tab') === 'T') S.tab = 'T';
+  syncInputs(); showQ(); update();
+  if (q.has('go')) go();
+})();
+</script>
+</body>
+</html>

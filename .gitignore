@@ -11,3 +11,6 @@ Gemfile.lock
 
 # Local design previews (not for deployment)
 site_*.html
+
+# Claude review drafts (not for deployment)
+Claude outputs/
