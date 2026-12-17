@@ -66,6 +66,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ## Different ways to supply and control the field winding
 
 ### - Separately Excited (The most common type)
+### - Permanent Magnet (same equations, fixed flux)
 ### - Shunt Excited
 ### - Series Excited
 ### - Compound Machines
@@ -136,9 +137,9 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ## 1-Regenerative Braking
 
-### Generated energy is sent to the source 
-### Energy is not dissipated, so it is quite efficient way of braking
-### Voltage source has to be bi-directional
+### Generated energy is sent back to the source 
+### Energy is not dissipated, so it is quite an efficient way of braking
+### Voltage source has to accept negative current
 ### \\(I_f\\) can be controlled to adjust \\(E_a\\)
 
 ---
@@ -172,6 +173,17 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ### Kinetic energy is dissipated using a braking resistor
 
 <img src="./images/ee361/dynamic_braking.png" alt="Drawing" style="width: 400px;"/>
+---
+## 2-Dynamic Braking
+
+### Braking current \\(I\_a = \dfrac{E\_a}{R\_a + R\_b}\\), torque \\(T = K\_a\Phi I\_a\\)
+--
+
+### Braking torque \\(\propto E\_a \propto\\) speed: it fades as the motor slows
+--
+
+### Can't hold the load at standstill: a mechanical brake finishes the job
+
 
 ---
 ## 2-Dynamic Braking
@@ -180,7 +192,7 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 <img src="https://33aeeec4.rocketcdn.me/wp-content/uploads/2024/07/fc9679ae-37f3-11ef-9f6a-0e337e53ca8a.png" alt="Drawing" style="width: 750px;"/>
 
-[Dynamic Brake Noise](https://www.youtube.com/watch?v=fPWlBdZf6_s), [Dynamic Braking in Trains](https://www.youtube.com/watch?v=cIQ0yIZgQeE&t=1022s)
+[Dynamic Brake Noise](https://www.youtube.com/shorts/L7gKS84sfBs), [Dynamic Braking in Trains](https://www.youtube.com/watch?v=cIQ0yIZgQeE&t=1022s)
 ---
 ## 2-Dynamic Braking
 
@@ -196,9 +208,10 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ### Suddenly reverse the polarity of \\(V_t\\)
 
-### Fastest way to stop the motoring
+### Fastest way to stop the motor
 
-### Not suitable for continuous operation as all the kinetic energy is dissipated in the motor
+### Not suitable for continuous operation as all the kinetic energy plus the energy from the supply is dissipated as heat
+
 
 ---
 
@@ -207,8 +220,9 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ## 3-Plugging
 
-<img src="./images/ee361/plugging.png" alt="Drawing" style="width: 450px;"/>
+<img src="./images/ee361/plugging.png" alt="Drawing" style="width: 400px;"/>
 
+### Need to disconnect at zero speed, otherwise the motor reverses
 ---
 # Electric Braking
 
@@ -216,13 +230,21 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ## 3-Plugging
 
 <img src="./images/ee361/plugging.jpg" alt="Drawing" style="width: 600px;"/>
+---
+
+# Try it: Braking a DC Motor
+
+<iframe src="keysan.me/presentations/interactive/dc_braking_explorer.html?embed" width="800" height="420" style="border:0"></iframe>
+
+#### Try it yourself: [keysan.me/presentations/interactive/dc_braking_explorer.html](https://keysan.me/presentations/interactive/dc_braking_explorer.html)
+
 
 ---
 # Speed Control of DC Motors
 ### What are your options, if you want to change the operating point?
 --
 
-- ## Vary the Terminal Voltage (\\(V_t\\))
+- ## Vary the Armature Voltage (\\(V_t\\))
 --
 
 - ## Vary the Field Current (\\(I_f\\)) (and hence Flux)
@@ -244,6 +266,16 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ## What happens if you drive uphill?
 -->
 ---
+# Try it: Voltage and Field Control
+
+<iframe src="https://keysan.me/presentations/interactive/dc_motor_explorer.html?embed" width="800" height="420" style="border:0"></iframe>
+
+#### Move \\(V\_a\\), then the field. Which one keeps the slope of the line?
+#### [keysan.me/presentations/interactive/dc_motor_explorer.html](https://keysan.me/presentations/interactive/dc_motor_explorer.html)
+
+
+
+---
 # Armature Voltage Control
 
 --
@@ -263,8 +295,8 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ## Inefficient and unsuitable methods
 
-- ### Voltage divider resistances
-- ### BJT transistors
+- ### Series resistor (voltage divider)
+- ### Transistor in linear mode (ie BJT transistors)
 
 ---
 # Armature Voltage Control Techniques:
@@ -318,8 +350,10 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ## [H-Bridge](http://www.modularcircuits.com/blog/articles/h-bridge-secrets/h-bridges-the-basics/) : Bi-directional Control
 
-<img src="https://www.allelcoelec.com/upfile/images/ef/20261108112026809.png" alt="Drawing" style="width: 500px;"/>
+<img src="https://www.allelcoelec.com/upfile/images/ef/20261108112026809.png" alt="Drawing" style="width: 400px;"/>
 
+#### Both polarities of \\(V\_a\\), both directions of \\(I\_a\\): all four quadrants
+#### Current can flow back to the supply: regenerative braking in both directions
 
 
 ---
@@ -329,12 +363,14 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 - ## An external resistor or variable voltage supply
 --
 
-- ## Usually used to achieve higher speeds -->
+- ## Usually used to reach higher speeds:
 --
 Decrease \\(I_f\\) (Flux weakening)
 --
 
 - ## Speed control over a narrow range
+
+### Less flux means more current for the same torque \\((T = K\_a\Phi I\_a)\\)
 ---
 # Field Current Control
 

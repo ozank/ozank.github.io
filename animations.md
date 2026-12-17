@@ -21,6 +21,7 @@ permalink: /animations/index.html
 * [Multiply-Excited Systems - Torque](./presentations/interactive/multiply_excited_explorer.html)
 * [DC Machine Commutator](./presentations/interactive/dc_commutator_explorer.html)
 * [DC Motor](./presentations/interactive/dc_motor_explorer.html)
+* [DC Motor Braking](./presentations/interactive/dc_braking_explorer.html)
 
 ## EE-463 Power Electronics
 
@@ -41,3 +42,5 @@ permalink: /animations/index.html
 * [Winding Loss & Interleaving](./presentations/interactive/winding_loss_explorer.html)
 * [Thermal Network](./presentations/interactive/thermal_network_explorer.html)
 * [Heat Sink Design](./presentations/interactive/heatsink_explorer.html)
+* [RC Snubber](./presentations/interactive/snubber_explorer.html)
+* [RCD Clamp](./presentations/interactive/rcd_clamp_explorer.html)

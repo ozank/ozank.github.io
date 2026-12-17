@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DC Motor Braking Explorer</title>
+<link href="https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2937; --muted:#6b7280; --grid:#e5e7eb; --panel:#f8fafc;
+    --c1:#c0392b; --c2:#1f5fa8; --ok:#047857;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:960px;margin:0 auto;padding:6px 14px 10px}
+  header h1{font-family:'Yanone Kaffeesatz',sans-serif;font-weight:400;font-size:30px;margin:2px 0 0}
+  header p{margin:0 0 4px;color:var(--muted)}
+  svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+  svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .figs{display:grid;grid-template-columns:52fr 48fr;gap:4px 16px;align-items:start}
+  .panel-t{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:2px 0 0}
+  .controls{display:flex;flex-wrap:wrap;gap:2px 22px;align-items:center;margin-top:6px}
+  .slider{display:flex;align-items:center;gap:8px;flex:1 1 260px;min-width:0}
+  .slider label{white-space:nowrap;font-weight:600;min-width:150px}
+  .slider input{flex:1;min-width:0;accent-color:#374151}
+  .buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .buttons .lbl{font-size:12px;color:var(--muted);margin-right:-2px}
+  button{font:inherit;font-size:13px;padding:4px 11px;border:1px solid #d1d5db;border-radius:6px;
+    background:#fff;color:var(--fg);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:hover{background:#f3f4f6}
+  button:disabled{opacity:.4;cursor:default}
+  button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  button.go{background:#047857;color:#fff;border-color:#047857}
+  input[type=range]{height:28px;touch-action:pan-y}
+  .readout{display:grid;grid-template-columns:1fr 1fr;gap:1px 14px;font-size:13px;margin-top:4px;
+    background:var(--panel);padding:6px 11px;border-radius:8px;border:1px solid var(--grid)}
+  .readout .k{color:var(--muted)}
+  .readout .full{grid-column:1/-1}
+  .warn{color:#b91c1c;font-weight:600}
+  .tabs{display:flex;gap:4px;margin:2px 0 0;flex-wrap:wrap}
+  .tabs button{font-size:12px;padding:2px 9px}
+  .quiz{margin-top:10px;background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:7px 11px}
+  .quiz h3{margin:0 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .quiz .q{font-weight:600}
+  .quiz .a{margin-top:4px;color:var(--ok);display:none}
+  .quiz .row{display:flex;gap:6px;margin-top:6px}
+  #svgG{touch-action:pan-y;cursor:crosshair}
+
+  body.embed header, body.embed .quiz, body.embed .panel-t, body.embed .hide-embed{display:none}
+  body.embed .wrap{padding:0 6px 2px}
+  body.embed .figs{gap:0 10px}
+  body.embed #svgC{max-height:252px}
+  body.embed .readout .full{display:none}
+  body.embed #svgE{max-height:66px}
+  body.embed #svgG{max-height:214px}
+  body.embed .tabs{margin:0}
+  body.embed .controls{gap:0 16px;margin-top:0}
+  body.embed .slider{flex:1 1 200px}
+  body.embed .slider label{font-size:13px;min-width:132px}
+  body.embed input[type=range]{height:22px}
+  body.embed .buttons{gap:4px}
+  body.embed button{font-size:12px;padding:2px 8px}
+  body.embed .readout{margin-top:2px;padding:3px 9px;font-size:12px}
+
+  @media (max-width:700px){
+    .wrap{display:flex;flex-direction:column;padding:4px 8px 14px}
+    .figs{display:contents}
+    header{order:0} #left{order:1} .controls{order:2} #right{order:3} .quiz{order:4}
+    header h1{font-size:26px}
+    .controls{gap:4px;margin-top:4px}
+    .slider{flex:1 1 100%}
+    .slider label{min-width:150px;font-size:15px}
+    input[type=range]{height:36px}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:26px;height:26px}
+    .buttons{width:100%}
+    .buttons button{flex:1;min-height:42px;font-size:14px;padding:6px 4px}
+    .buttons .lbl{width:100%}
+    .panel-t{margin-top:10px}
+    .tabs button{min-height:34px;flex:1}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>DC Motor Braking Explorer</h1>
+    <p>The motor runs at 48 V from an H-bridge, with a load and a flywheel. Pick a braking method and press
+      ▶ Brake: watch which switches open and close, which way the current flows, how fast the motor stops
+      and where the kinetic energy goes.</p>
+  </header>
+
+  <div class="figs">
+    <div id="left">
+      <div class="panel-t">Braking circuit</div>
+      <svg id="svgC" viewBox="0 0 400 260" role="img" aria-label="Braking circuit with live values"></svg>
+      <div class="panel-t">Energy: where does it go?</div>
+      <svg id="svgE" viewBox="0 0 400 104" role="img" aria-label="Energy bars"></svg>
+    </div>
+    <div id="right">
+      <div class="tabs"><button id="tabT">Speed &amp; current</button><button id="tabQ">Four quadrants</button></div>
+      <svg id="svgG" viewBox="0 0 400 250" role="img" aria-label="Speed and current against time, or torque-speed plane"></svg>
+      <div class="readout" id="out"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="buttons" id="mBtns">
+      <span class="lbl">Braking method:</span>
+      <button data-m="coast">Coast</button><button data-m="dyn">Dynamic</button><button data-m="plug">Plugging</button><button data-m="regen">Regenerative</button>
+    </div>
+    <div class="slider" id="sP"><label for="iP" id="lP"></label><input id="iP" type="range"></div>
+    <div class="slider"><label for="iL">T<sub>load</sub> = <span id="vL"></span></label><input id="iL" type="range" min="0" max="2" step="0.05"></div>
+    <div class="slider"><label for="iJ">Inertia J = <span id="vJ"></span></label><input id="iJ" type="range" min="0.005" max="0.05" step="0.001"></div>
+    <div class="buttons">
+      <button id="bGo" class="go">▶ Brake</button><button id="bDisc">Disconnect at 0 rpm: on</button>
+      <button id="bCmp">Compare all: on</button><button id="bPre">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <h3>Check yourself <span id="qn"></span></h3>
+    <div class="q" id="qq"></div>
+    <div class="a" id="qa"></div>
+    <div class="row buttons"><button id="qset">Set it up</button><button id="qshow">Show answer</button><button id="qnext">Next ▶</button></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  if (q.has('embed')) document.body.classList.add('embed');
+  const C = {c1:'#c0392b', c2:'#1f5fa8', fg:'#1f2937', mut:'#6b7280', grid:'#e5e7eb', ok:'#047857',
+             ra:'#e67e22', rb:'#b45309', ret:'#047857', ke:'#0e7490', sup:'#c0392b', load:'#7c3aed', left:'#9ca3af'};
+  const TAU = 2 * Math.PI, RPM = 60 / TAU;
+
+  // ---------- model ----------
+  // Same machine as the DC Motor Explorer: separately excited (or PM), full field
+  //   48 V, Ra = 0.5 Ω, 4000 rpm no-load -> KΦ = 0.115 V·s/rad, La = 2 mH
+  // Before braking: steady motoring at 48 V against T_load.
+  // Load = friction-type: always opposes motion, holds the shaft at standstill if |T_e| ≤ T_load.
+  const V = 48, RA = 0.5, K = V / (4000 / RPM), LA = 2e-3, DT = 5e-5, TMAX = 6;
+  const NAMES = {coast: 'Coast', dyn: 'Dynamic', plug: 'Plugging', regen: 'Regenerative'};
+  const PAR = {
+    dyn:   {key: 'Rb', min: 0.25, max: 10, step: 0.05, lab: 'R<sub>b</sub> (braking resistor)', unit: 'Ω'},
+    plug:  {key: 'Rx', min: 0,    max: 10, step: 0.05, lab: 'R<sub>ext</sub> (series)',          unit: 'Ω'},
+    regen: {key: 'Il', min: 5,    max: 60, step: 1,    lab: 'Braking current limit',             unit: 'A'},
+  };
+  const DEF = {m: 'dyn', TL: 1, J: 0.013, Rb: 2, Rx: 4, Il: 20, disc: true, cmp: true, tab: 'T'};
+  const S = Object.assign({}, DEF);
+  let sims = {}, cur = 0;
+  let flyAng = 0, flyW = 0;                  // flywheel drawing angle (deg) and the shaft speed it follows (rad/s)                      // cur = index of the time cursor in sims[S.m].pts
+
+  function simulate(m) {
+    const TL = S.TL, J = S.J;
+    const i0 = TL / K, w0 = (V - i0 * RA) / K;
+    let i = i0, w = w0, t = 0, tstop = null, ipk = 0, tpk = 0;
+    let Ein = 0, Eret = 0, Era = 0, Erx = 0, El = 0;
+    const pts = [], KE0 = 0.5 * J * w0 * w0;
+    const stopsAtZero = m === 'coast' || m === 'regen' || (m === 'plug' && S.disc);
+    let reverses = false;
+    for (let s = 0; t <= TMAX + 1e-9; s++, t += DT) {
+      const E = K * w, off = tstop !== null && stopsAtZero;
+      let Va = 0, Rx = 0, conn = false;                    // conn: supply connected
+      if (m === 'coast' || off) { i = 0; Va = E; }
+      else if (m === 'dyn') { Rx = S.Rb; Va = 0; }
+      else if (m === 'plug') { Rx = S.Rx; Va = -V; conn = true; }
+      else if (m === 'regen') {                            // ideal current loop, |Va| ≤ 48 V (H-bridge)
+        const iref = -S.Il; Va = Math.max(-V, Math.min(V, E + RA * iref + LA * (iref - i) / 2e-3)); conn = true;
+      }
+      if (!(m === 'coast' || off)) i += DT * (Va - (RA + Rx) * i - E) / LA;
+      const Te = K * i;
+      if (conn) { const p = Va * i * DT; if (p >= 0) Ein += p; else Eret -= p; }
+      Era += i * i * RA * DT; Erx += i * i * Rx * DT;
+      // mechanics with friction-type load
+      if (!(w === 0 && Math.abs(Te) <= TL)) {
+        const dir = w > 0 ? 1 : w < 0 ? -1 : Math.sign(Te);
+        const wn = w + DT * (Te - TL * dir) / J;
+        El += TL * Math.abs(w) * DT;
+        if (w !== 0 && Math.sign(wn) !== Math.sign(w)) {   // crosses zero: land on it
+          if (tstop === null) tstop = t;
+          w = 0;
+        } else {
+          if (w === 0 && wn < 0) reverses = true;
+          w = wn;
+        }
+      }
+      if (Math.abs(i) > ipk) { ipk = Math.abs(i); tpk = t; }
+      if (s % 40 === 0) pts.push({t, i, w, T: Te, Va, Ein, Eret, Era, Erx, El});
+    }
+    // window: until stopped (+12 %), or the full 6 s
+    let tEnd = TMAX;
+    if (tstop !== null && !reverses) tEnd = Math.min(TMAX, Math.max(0.5, tstop * 1.12));
+    return {m, pts, tstop, ipk, tpk, KE0, w0, i0, tEnd, reverses, J};
+  }
+
+  function runAll() {
+    sims = {};
+    for (const m of Object.keys(NAMES)) if (m === S.m || S.cmp) sims[m] = simulate(m);
+  }
+  const sim = () => sims[S.m];
+  function atT(sm, t) {                       // sample at time t
+    const k = Math.min(sm.pts.length - 1, Math.max(0, Math.round(t / (DT * 40))));
+    return sm.pts[k];
+  }
+
+  // ---------- svg helpers ----------
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(svgNS, tag);
+    for (const kk in attrs) e.setAttribute(kk, attrs[kk]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(parent, x, y, s, attrs = {}) {
+    const t = el('text', Object.assign({x, y, 'font-size': 11, fill: C.mut}, attrs), parent);
+    t.innerHTML = s; return t;
+  }
+  function fmt(x, d = 3) {
+    if (!isFinite(x)) return '—';
+    if (Math.abs(x) < 5e-4) return '0';
+    if (Math.abs(x) >= Math.pow(10, d)) return Math.round(x).toString();
+    return (+x.toPrecision(d)).toString();
+  }
+  const sub = (a, b) => `${a}<tspan font-size="10" dy="3">${b}</tspan><tspan dy="-3"></tspan>`;
+  function niceStep(x) {
+    const e = Math.pow(10, Math.floor(Math.log10(x))), m = x / e;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e;
+  }
+  const niceCeil = (x, step) => Math.ceil(x / step - 1e-9) * step;
+  function zig(x1, y1, x2, y2, n = 6, a = 7) {          // resistor between two points (horizontal or vertical)
+    const dx = (x2 - x1) / n, dy = (y2 - y1) / n, L = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / L * a, ny = (x2 - x1) / L * a;
+    let d = `M${x1},${y1}`;
+    for (let k = 0; k < n; k++) d += ` L${x1 + dx * (k + .25) + nx},${y1 + dy * (k + .25) + ny} L${x1 + dx * (k + .75) - nx},${y1 + dy * (k + .75) - ny}`;
+    return d + ` L${x2},${y2}`;
+  }
+
+  // ---------- circuit: one drive, switches change with the method ----------
+  // Battery -> H-bridge (S1..S4) -> R_ext with bypass S_X -> R_a -> armature; R_b with S_B across the armature.
+  // Armature current positive from left (node L) to right through R_a and the machine.
+  const MX = 250, MY = 104;                       // machine centre (the rotor spins here)
+  const GREY = '#cbd5e1';
+  function wire(g, pts, attrs = {}) {
+    el('path', Object.assign({d: 'M' + pts.map(p => p.join(',')).join(' L'), fill: 'none', stroke: GREY,
+      'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}, attrs), g);
+  }
+  // switch between two contacts; open blade swings by 32° to side s (+1/-1)
+  function sw(g, x1, y1, x2, y2, closed, s, lab, lx, ly, la = 'middle', pwm = false) {
+    const col = closed ? C.fg : '#6b7280';
+    el('circle', {cx: x1, cy: y1, r: 2.8, fill: '#fff', stroke: col, 'stroke-width': 1.8}, g);
+    el('circle', {cx: x2, cy: y2, r: 2.8, fill: '#fff', stroke: col, 'stroke-width': 1.8}, g);
+    let ex = x2, ey = y2;
+    if (!closed) {
+      const a = 32 * Math.PI / 180 * s, dx = x2 - x1, dy = y2 - y1;
+      ex = x1 + dx * Math.cos(a) - dy * Math.sin(a); ey = y1 + dx * Math.sin(a) + dy * Math.cos(a);
+    }
+    el('line', {x1, y1, x2: ex, y2: ey, stroke: col, 'stroke-width': 2.6, 'stroke-linecap': 'round',
+      'stroke-dasharray': pwm ? '5 3' : 'none'}, g);
+    txt(g, lx, ly, lab, {'font-size': 11, fill: closed ? C.fg : C.mut, 'font-weight': closed ? 700 : 400, 'text-anchor': la});
+  }
+  const rev = segs => segs.slice().reverse().map(s => s.slice().reverse());
+  // Each method has its own circuit. Before ▶ Brake it is shown in its motoring state.
+  // Armature current positive from left to right through R_a and the machine.
+  // --- simple supply (coast, dynamic): battery -> S -> R_a -> armature; dynamic adds R_b + S_B across the armature
+  const sLoopRun = [[[40, 94], [40, 40], [80, 40]], [[120, 40], [150, 40], [150, 104], [158, 104]], [[206, 104], [214, 104]],
+                    [[286, 104], [300, 104], [300, 206], [40, 206], [40, 114]]];                                 // I > 0
+  const sLoopB = [[[214, 104], [206, 104]], [[158, 104], [150, 104], [150, 178], [175, 178]], [[230, 178], [240, 178]],
+                  [[280, 178], [300, 178], [300, 104], [286, 104]]];                                             // S_B, I < 0
+  // --- H-bridge supply (plugging with R_ext + bypass S_X, regenerative without)
+  const midLeft = (rx, sx) => !rx ? [[[78, 104], [158, 104]]]
+    : sx ? [[[78, 104], [94, 104], [94, 82], [100, 82]], [[140, 82], [146, 82], [146, 104], [158, 104]]]
+         : [[[78, 104], [100, 104]], [[140, 104], [158, 104]]];
+  const hLoopF = (rx, sx) => [[[26, 94], [26, 24], [78, 24], [78, 44]], [[78, 84], [78, 104]], ...midLeft(rx, sx),
+                    [[196, 104], [214, 104]], [[286, 104], [336, 104], [336, 124]], [[336, 164], [336, 196], [26, 196], [26, 114]]]; // S1,S4, I > 0
+  const hLoopR = (rx, sx) => [[[26, 94], [26, 24], [336, 24], [336, 44]], [[336, 84], [336, 104], [286, 104]], [[214, 104], [196, 104]],
+                    ...rev(midLeft(rx, sx)), [[78, 104], [78, 124]], [[78, 164], [78, 196], [26, 196], [26, 114]]];             // S2,S3, I < 0
+  let flowOff = 0, flowI = 0;
+
+  function batterySym(g, x) {
+    el('line', {x1: x - 14, y1: 99, x2: x + 14, y2: 99, stroke: C.fg, 'stroke-width': 2.4}, g);
+    el('line', {x1: x - 7, y1: 109, x2: x + 7, y2: 109, stroke: C.fg, 'stroke-width': 4}, g);
+    txt(g, x - 23, 94, '+', {'font-size': 13, fill: C.fg, 'font-weight': 700});
+    txt(g, x - 22, 124, '−', {'font-size': 13, fill: C.fg, 'font-weight': 700});
+    txt(g, x + 8, 126, '48 V', {'font-size': 11, fill: C.fg});
+  }
+
+  function drawCircuit(p, braking) {
+    const g = $('svgC'); g.innerHTML = '';
+    const I = p.i, flows = Math.abs(I) > 0.01, col = I < 0 ? C.c2 : C.c1;
+    const D = {stroke: C.fg, 'stroke-width': 2.2, fill: 'none', 'stroke-linejoin': 'round'};
+    const hb = S.m === 'plug' || S.m === 'regen', rx = S.m === 'plug';
+    let loop = null, Pb = 0, title = '';
+    if (!hb) {
+      // ----- simple supply -----
+      const sS = !braking, sB = braking && S.m === 'dyn', dyn = S.m === 'dyn';
+      [[[40, 94], [40, 40], [80, 40]], [[120, 40], [150, 40], [150, 104], [158, 104]], [[206, 104], [214, 104]],
+       [[286, 104], [300, 104], [300, 206], [40, 206], [40, 114]]].forEach(w => wire(g, w));
+      if (dyn) [[[150, 104], [150, 178], [175, 178]], [[230, 178], [240, 178]], [[280, 178], [300, 178]]].forEach(w => wire(g, w));
+      if (flows) loop = sB ? (I < 0 ? sLoopB : rev(sLoopB)) : sS ? (I > 0 ? sLoopRun : rev(sLoopRun)) : null;
+      if (loop) drawFlow(g, loop, col);
+      batterySym(g, 40);
+      sw(g, 80, 40, 120, 40, sS, -1, sS ? 'S closed' : 'S open', 100, 62, 'middle');
+      if (dyn) {
+        el('path', Object.assign({d: zig(175, 178, 230, 178, 6, 6)}, D), g);
+        txt(g, 202, 199, sub('R', 'b') + ` ${fmt(S.Rb, 3)} Ω`, {'font-size': 11, fill: C.rb, 'text-anchor': 'middle', 'font-weight': 600});
+        sw(g, 240, 178, 280, 178, sB, 1, 'S<tspan font-size="8" dy="2">B</tspan>', 260, 202, 'middle');
+      }
+      if (sS && flows) Pb = V * I;
+      title = !braking ? 'Motoring: supply connected' : dyn ? 'Dynamic braking: supply off, R_b across the armature'.replace('R_b', 'R<tspan font-size="8" dy="2">b</tspan><tspan dy="-2"></tspan>') : 'Coasting: supply off, armature open';
+    } else {
+      // ----- H-bridge -----
+      const st = {s1: 0, s2: 0, s3: 0, s4: 0, sx: 1, pwm: false};
+      if (!braking) { st.s1 = st.s4 = 1; }
+      else if (S.m === 'plug') { st.sx = 0; if (Math.abs(p.Va + V) < 1e-6) st.s2 = st.s3 = 1; }
+      else if (!(p.w === 0 && Math.abs(I) < 0.01)) { st.pwm = true; if (p.Va >= 0) st.s1 = st.s4 = 1; else st.s2 = st.s3 = 1; }
+      const fwd = st.s1 && st.s4, bwd = st.s2 && st.s3;
+      [[[26, 94], [26, 24], [336, 24], [336, 44]], [[78, 24], [78, 44]], [[78, 84], [78, 124]], [[78, 164], [78, 196]],
+       [[336, 84], [336, 124]], [[336, 164], [336, 196]], [[26, 114], [26, 196], [336, 196]],
+       [[196, 104], [214, 104]], [[286, 104], [336, 104]]].forEach(w => wire(g, w));
+      if (rx) [[[78, 104], [100, 104]], [[140, 104], [158, 104]], [[94, 104], [94, 82], [100, 82]], [[140, 82], [146, 82], [146, 104]]].forEach(w => wire(g, w));
+      else wire(g, [[78, 104], [158, 104]]);
+      if (flows) loop = fwd ? (I > 0 ? hLoopF(rx, st.sx) : rev(hLoopF(rx, st.sx))) : bwd ? (I < 0 ? hLoopR(rx, st.sx) : rev(hLoopR(rx, st.sx))) : null;
+      if (loop) drawFlow(g, loop, col);
+      batterySym(g, 26);
+      sw(g, 78, 44, 78, 84, st.s1, 1, 'S1', 86, 68, 'start', st.pwm && fwd);
+      sw(g, 78, 124, 78, 164, st.s2, 1, 'S2', 86, 148, 'start', st.pwm && bwd);
+      sw(g, 336, 44, 336, 84, st.s3, -1, 'S3', 328, 68, 'end', st.pwm && bwd);
+      sw(g, 336, 124, 336, 164, st.s4, -1, 'S4', 328, 148, 'end', st.pwm && fwd);
+      if (rx) {
+        el('path', Object.assign({d: zig(100, 104, 140, 104, 5, 6)}, D, {opacity: st.sx ? .45 : 1}), g);
+        txt(g, 120, 126, sub('R', 'ext') + ` ${fmt(S.Rx, 3)} Ω`, {'font-size': 10.5, fill: st.sx ? C.mut : C.rb, 'text-anchor': 'middle', 'font-weight': st.sx ? 400 : 600});
+        sw(g, 100, 82, 140, 82, st.sx, -1, 'S<tspan font-size="8" dy="2">X</tspan>', 150, 80, 'start');
+      }
+      if ((fwd || bwd) && flows) Pb = (fwd ? 1 : -1) * V * I * (st.pwm ? Math.abs(p.Va) / V : 1);
+      if (st.pwm) txt(g, 207, 186, `PWM, duty D = ${fmt(Math.abs(p.Va) / V, 2)}`, {'font-size': 11, fill: C.ok, 'text-anchor': 'middle', 'font-weight': 600});
+      title = !braking ? 'Motoring: S1 + S4 on' + (rx ? ', R<tspan font-size="8" dy="2">ext</tspan><tspan dy="-2"> bypassed</tspan>' : '')
+        : S.m === 'plug' ? (bwd ? 'Plugging: S2 + S3 on (supply reversed), R<tspan font-size="8" dy="2">ext</tspan><tspan dy="-2"> in circuit</tspan>' : 'Plugging: disconnected at 0 rpm')
+        : st.pwm ? `Regenerative: ${fwd ? 'S1 + S4' : 'S2 + S3'} switching, current flows back` : 'Regenerative: stopped, bridge off';
+    }
+    flowI = loop ? I : 0;
+    // R_a and the machine (same place in every circuit)
+    el('path', Object.assign({d: zig(158, 104, 196, 104, 5, 6)}, D), g);
+    txt(g, 177, 92, sub('R', 'a') + ` ${RA} Ω`, {'font-size': 10.5, fill: C.fg, 'text-anchor': 'middle'});
+    el('circle', {cx: MX, cy: MY, r: 30, fill: '#fff', stroke: C.fg, 'stroke-width': 2.6}, g);
+    const fg = el('g', {id: 'fly', transform: `rotate(${flyAng.toFixed(1)} ${MX} ${MY})`}, g);
+    el('circle', {cx: MX, cy: MY, r: 23, fill: '#e0f2fe', stroke: C.ke, 'stroke-width': 1.6}, fg);
+    for (let k = 0; k < 3; k++) {
+      const a = k * TAU / 3;
+      el('line', {x1: MX, y1: MY, x2: MX + 21 * Math.sin(a), y2: MY - 21 * Math.cos(a), stroke: C.ke, 'stroke-width': 3.6, 'stroke-linecap': 'round'}, fg);
+    }
+    el('circle', {cx: MX, cy: MY - 17, r: 4, fill: C.c1}, fg);
+    el('circle', {cx: MX, cy: MY, r: 4, fill: '#fff', stroke: C.ke, 'stroke-width': 1.6}, fg);
+    el('rect', {x: MX - 37, y: 95, width: 8, height: 18, fill: C.fg}, g);
+    el('rect', {x: MX + 29, y: 95, width: 8, height: 18, fill: C.fg}, g);
+    txt(g, 203, 93, '+', {'font-size': 12, fill: C.fg, 'font-weight': 700});
+    txt(g, 289, 93, '−', {'font-size': 12, fill: C.fg, 'font-weight': 700});
+    txt(g, MX, 46, `${fmt(p.w * RPM, 4)} rpm · T = ${fmt(p.T, 3)} N·m`, {'text-anchor': 'middle', 'font-size': 11.5, fill: C.fg, 'font-weight': 600});
+    txt(g, MX, 62, sub('E', 'a') + ` = ${fmt(K * p.w, 3)} V`, {'text-anchor': 'middle', 'font-size': 11.5, fill: C.fg});
+    if (flows) el('path', {d: I > 0 ? 'M212,104 l-10,-5.5 v11 z' : 'M198,104 l10,-5.5 v11 z', fill: col}, g);
+    txt(g, MX, 152, sub('I', 'a') + ` = ${fmt(I, 3)} A`, {'font-size': 12, fill: flows ? col : C.mut, 'font-weight': 600, 'text-anchor': 'middle'});
+    txt(g, 200, 13, title, {'font-size': 11, fill: braking ? C.c2 : C.c1, 'text-anchor': 'middle', 'font-weight': 600});
+    // battery power
+    const bs = Math.abs(Pb) < 0.5 ? 'battery: no current' : Pb > 0 ? `battery supplies ${fmt(Pb, 3)} W` : `battery charging ${fmt(-Pb, 3)} W`;
+    txt(g, 4, 228, bs, {'font-size': 11, fill: Pb < -0.5 ? C.ok : Pb > 0.5 ? C.c1 : C.mut, 'font-weight': 600});
+    txt(g, 396, 228, 'rotor drawn 60× slower', {'font-size': 9.5, fill: C.mut, 'text-anchor': 'end'});
+    // mode
+    const w = p.w, T = p.T;
+    let mode, mc;
+    if (Math.abs(w) < 1e-6 && Math.abs(T) < 1e-3) { mode = 'STOPPED'; mc = C.fg; }
+    else if (Math.abs(T) < 1e-3) { mode = 'COASTING (no motor torque)'; mc = C.mut; }
+    else if (w >= 0 && T > 0) { mode = 'FORWARD MOTORING (Q I)'; mc = C.c1; }
+    else if (w > 0 && T < 0) { mode = 'FORWARD BRAKING (Q II)'; mc = C.c2; }
+    else if (w <= 0 && T < 0) { mode = w === 0 ? 'HOLDING / STARTING REVERSE' : 'REVERSE MOTORING (Q III)'; mc = '#b91c1c'; }
+    else { mode = 'REVERSE BRAKING (Q IV)'; mc = C.c2; }
+    txt(g, 200, 252, mode, {'text-anchor': 'middle', 'font-size': 13, fill: mc, 'font-weight': 700});
+  }
+  function drawFlow(g, loop, col) {
+    loop.forEach(w => wire(g, w, {stroke: col, 'stroke-width': 3.2}));
+    loop.forEach(w => wire(g, w, {stroke: '#fff', 'stroke-width': 2, 'stroke-dasharray': '1.5 9', class: 'flow',
+      'stroke-dashoffset': flowOff.toFixed(1)}));
+  }
+
+  // ---------- energy bars ----------
+  function drawEnergy(sm, p) {
+    const g = $('svgE'); g.innerHTML = '';
+    const KEnow = 0.5 * sm.J * p.w * p.w;
+    const ins = [[sm.KE0, C.ke, 'kinetic'], [p.Ein, C.sup, 'from supply']];
+    const outs = [[p.Eret, C.ret, 'back to supply'], [p.Erx, C.rb, S.m === 'plug' ? 'R_ext' : 'R_b'],
+                  [p.Era, C.ra, 'R_a'], [p.El, C.load, 'load'], [KEnow, C.left, 'still spinning']];
+    const tot = Math.max(ins[0][0] + ins[1][0], outs.reduce((a, o) => a + o[0], 0), 1);
+    const X0 = 64, WD = 330, sc = WD / tot;
+    const row = (y, items, title) => {
+      txt(g, 0, y + 15, title, {'font-size': 11, fill: C.fg, 'font-weight': 600});
+      let x = X0;
+      for (const [v, c, n] of items) {
+        if (v * sc < 0.5) continue;
+        el('rect', {x, y, width: v * sc, height: 22, fill: c, opacity: .88}, g);
+        const lab = `${n.replace('_a', '<tspan font-size="8" dy="2">a</tspan><tspan dy="-2"></tspan>').replace('_b', '<tspan font-size="8" dy="2">b</tspan><tspan dy="-2"></tspan>').replace('_ext', '<tspan font-size="8" dy="2">ext</tspan><tspan dy="-2"></tspan>')} ${fmt(v, 3)} J`;
+        if (v * sc > 82) txt(g, x + 4, y + 15, lab, {'font-size': 10.5, fill: '#fff', 'font-weight': 600});
+        else if (v * sc > 30) txt(g, x + 3, y + 15, fmt(v, 2), {'font-size': 10, fill: '#fff', 'font-weight': 600});
+        x += v * sc;
+      }
+    };
+    row(4, ins, 'In');
+    row(32, outs, 'Out');
+    // legend for small items
+    let lx = 0; const ly = 72;
+    const leg = outs.concat([ins[1]]).filter(o => o[0] * sc >= 0.5 && o[0] * sc <= 82);
+    for (const [v, c, n] of leg) {
+      const s = `${n.replace('_a', 'ₐ').replace('_b', '_b').replace('_ext', ' ext')} ${fmt(v, 3)} J`;
+      el('rect', {x: lx, y: ly, width: 9, height: 9, fill: c}, g);
+      txt(g, lx + 12, ly + 9, s.replace('R_b', 'R<tspan font-size="8" dy="2">b</tspan><tspan dy="-2"></tspan>'), {'font-size': 10.5, fill: c, 'font-weight': 600});
+      lx += 14 + s.length * 5.6;
+      if (lx > 330) break;
+    }
+    if (!leg.length) txt(g, 0, ly + 9, `In = Out (ignoring ½LI², under 1 J)`, {'font-size': 10.5});
+    txt(g, 400, 98, `KE = ½Jω² = ${fmt(sm.KE0, 3)} J at ${fmt(sm.w0 * RPM, 4)} rpm`, {'font-size': 10.5, 'text-anchor': 'end', fill: C.ke});
+  }
+
+  // ---------- time plot ----------
+  const X0 = 40, X1 = 358, Y0 = 24, Y1 = 214;
+  let tAxis = 1;
+  function drawTime(sm, p) {
+    const g = $('svgG'); g.innerHTML = '';
+    tAxis = sm.tEnd;
+    const tStep = niceStep(tAxis / 6), tMaxA = niceCeil(tAxis, tStep); tAxis = tMaxA;
+    // current axis: symmetric enough to hold peak and running current
+    let imax = Math.max(10, sm.ipk, sm.i0) * 1.1, imin = -imax;
+    const iStep = niceStep((imax - imin) / 8); imax = niceCeil(imax, iStep); imin = -imax;
+    const nTop = niceCeil(Math.max(sm.w0 * RPM, 1000) * 1.05, 500);
+    const X = t => X0 + (X1 - X0) * t / tAxis;
+    const Yi = i => Y1 - (Y1 - Y0) * (i - imin) / (imax - imin);
+    const Yn = n => Y1 - (Y1 - Y0) * (n + nTop) / (2 * nTop);
+    for (let t = 0; t <= tAxis + 1e-9; t += tStep) {
+      el('line', {x1: X(t), y1: Y0, x2: X(t), y2: Y1, stroke: C.grid}, g);
+      txt(g, X(t), Y1 + 13, fmt(t, 3), {'text-anchor': 'middle', 'font-size': 10});
+    }
+    for (let i = imin; i <= imax + 1e-9; i += iStep) {
+      el('line', {x1: X0, y1: Yi(i), x2: X1, y2: Yi(i), stroke: Math.abs(i) < 1e-9 ? '#9ca3af' : C.grid}, g);
+      txt(g, X0 - 4, Yi(i) + 4, fmt(i, 3), {'text-anchor': 'end', fill: C.c1, 'font-size': 10});
+    }
+    const nStep = niceStep(nTop / 2);
+    for (let n = -nTop; n <= nTop + 1e-6; n += nStep) txt(g, X1 + 4, Yn(n) + 4, Math.abs(n) >= 1000 ? fmt(n / 1000, 2) + 'k' : fmt(n, 3), {fill: C.c2, 'font-size': 10});
+    txt(g, X1, Y1 + 27, 'time after braking starts (s)', {'text-anchor': 'end'});
+    txt(g, 4, 11, 'I<tspan font-size="9" dy="2">a</tspan><tspan dy="-2"> (A)</tspan>', {fill: C.c1});
+    txt(g, X1 + 30, 11, 'speed (rpm)', {fill: C.c2, 'text-anchor': 'end'});
+    // ghosts: other methods' speed
+    if (S.cmp) for (const m of Object.keys(sims)) {
+      if (m === S.m) continue;
+      const s2 = sims[m]; let d = '', lastPt = null;
+      for (const pt of s2.pts) { if (pt.t > tAxis) break; d += (d ? 'L' : 'M') + X(pt.t).toFixed(1) + ',' + Yn(pt.w * RPM).toFixed(1); lastPt = pt; }
+      el('path', {d, fill: 'none', stroke: '#94a3b8', 'stroke-width': 1.3, 'stroke-dasharray': '4 3'}, g);
+      if (s2.tstop !== null && s2.tstop <= tAxis) {
+        el('circle', {cx: X(s2.tstop), cy: Yn(0), r: 2.5, fill: '#94a3b8'}, g);
+        txt(g, X(s2.tstop), Yn(0) + (m === 'plug' || m === 'coast' ? 13 : -6), NAMES[m].slice(0, m === 'regen' ? 5 : 4), {'font-size': 9, fill: '#64748b', 'text-anchor': 'middle'});
+      } else if (lastPt) txt(g, X1 - 2, Yn(lastPt.w * RPM) - 4, NAMES[m], {'font-size': 9, fill: '#64748b', 'text-anchor': 'end'});
+    }
+    // selected method
+    const shown = sm.pts.filter(pt => pt.t <= Math.min(p.t, tAxis) + 1e-9);
+    let di = '', dn = '';
+    shown.forEach((pt, j) => { di += (j ? 'L' : 'M') + X(pt.t).toFixed(1) + ',' + Yi(pt.i).toFixed(1);
+                               dn += (j ? 'L' : 'M') + X(pt.t).toFixed(1) + ',' + Yn(pt.w * RPM).toFixed(1); });
+    el('path', {d: di, fill: 'none', stroke: C.c1, 'stroke-width': 2.2}, g);
+    el('path', {d: dn, fill: 'none', stroke: C.c2, 'stroke-width': 2.4}, g);
+    // running current (before braking) reference
+    el('line', {x1: X0, y1: Yi(sm.i0), x2: X0 + 46, y2: Yi(sm.i0), stroke: C.c1, 'stroke-dasharray': '3 3', opacity: .7}, g);
+    txt(g, X0 + 3, Yi(sm.i0) - 4, 'running', {fill: C.c1, 'font-size': 9.5});
+    // cursor
+    if (p.t <= tAxis) {
+      el('line', {x1: X(p.t), y1: Y0, x2: X(p.t), y2: Y1, stroke: C.fg, 'stroke-width': 1, opacity: .5}, g);
+      el('circle', {cx: X(p.t), cy: Yn(p.w * RPM), r: 4, fill: C.c2}, g);
+      el('circle', {cx: X(p.t), cy: Yi(p.i), r: 4, fill: C.c1}, g);
+    }
+    if (sm.tstop !== null && sm.tstop <= tAxis && p.t >= sm.tstop)
+      txt(g, X(sm.tstop) + 4, Yn(0) - 6, `stops at ${fmt(sm.tstop, 3)} s`, {'font-size': 10.5, fill: C.c2, 'font-weight': 600});
+  }
+
+  // ---------- four-quadrant plane (torque on x, speed on y) ----------
+  function drawQuad(sm, p) {
+    const g = $('svgG'); g.innerHTML = '';
+    const QX0 = 40, QX1 = 392, QY0 = 16, QY1 = 222, XC = (QX0 + QX1) / 2, YC = (QY0 + QY1) / 2;
+    let tpk = 0; for (const pt of sm.pts) tpk = Math.max(tpk, Math.abs(pt.T));
+    const tStep = niceStep(Math.max(tpk, S.TL, 1) * 1.15 / 3), Tm = niceCeil(Math.max(tpk, S.TL, 1) * 1.15, tStep);
+    const nm = niceCeil(Math.max(sm.w0 * RPM, 1000) * 1.25, 1000);
+    const X = T => XC + (QX1 - XC) * T / Tm, Y = n => YC - (YC - QY0) * n / nm;
+    const shade = [['#fef2f2', XC, QY0], ['#eff6ff', QX0, QY0], ['#fef2f2', QX0, YC], ['#eff6ff', XC, YC]];
+    for (const [c, x, y] of shade) el('rect', {x, y, width: XC - QX0, height: YC - QY0, fill: c}, g);
+    for (let T = -Tm; T <= Tm + 1e-9; T += tStep) {
+      el('line', {x1: X(T), y1: QY0, x2: X(T), y2: QY1, stroke: Math.abs(T) < 1e-9 ? '#6b7280' : C.grid}, g);
+      txt(g, X(T), QY1 + 12, fmt(T, 3), {'text-anchor': 'middle', 'font-size': 10});
+    }
+    const nS = niceStep(nm / 5);
+    for (let n = -Math.floor(nm / nS) * nS; n <= nm + 1e-6; n += nS) {
+      el('line', {x1: QX0, y1: Y(n), x2: QX1, y2: Y(n), stroke: Math.abs(n) < 1e-6 ? '#6b7280' : C.grid}, g);
+      txt(g, QX0 - 4, Y(n) + 4, Math.abs(n) >= 1000 ? fmt(n / 1000, 2) + 'k' : fmt(n, 3), {'text-anchor': 'end', 'font-size': 10});
+    }
+    txt(g, QX1, QY1 + 25, 'Torque (N·m)', {'text-anchor': 'end', 'font-size': 11});
+    txt(g, 2, 10, 'Speed (rpm)', {'font-size': 11});
+    const ql = [['I  forward motoring', QX1 - 4, QY0 + 13, 'end', C.c1], ['II  forward braking', QX0 + 4, QY0 + 13, 'start', C.c2],
+                ['III  reverse motoring', QX0 + 4, QY1 - 6, 'start', C.c1], ['IV  reverse braking', QX1 - 4, QY1 - 6, 'end', C.c2]];
+    for (const [s, x, y, a, c] of ql) txt(g, x, y, s, {'text-anchor': a, 'font-size': 10.5, fill: c, 'font-weight': 600});
+    const clip = pts => { let d = '', pen = false;
+      for (const [T, n] of pts) { const ok = Math.abs(T) <= Tm && Math.abs(n) <= nm;
+        if (ok) { d += (pen ? 'L' : 'M') + X(T).toFixed(1) + ',' + Y(n).toFixed(1); pen = true; } else pen = false; }
+      return d; };
+    const line = f => { const a = []; for (let k = 0; k <= 200; k++) { const T = -Tm + 2 * Tm * k / 200; a.push([T, f(T) * RPM]); } return clip(a); };
+    // motoring characteristic at +48 V (before braking)
+    el('path', {d: line(T => (V - T * RA / K) / K), fill: 'none', stroke: '#9ca3af', 'stroke-width': 1.6}, g);
+    // braking characteristic
+    let bd = '', blab = '';
+    if (S.m === 'dyn') { bd = line(T => -(RA + S.Rb) * T / (K * K)); blab = 'ω = −(R<tspan font-size="8" dy="2">a</tspan><tspan dy="-2">+R</tspan><tspan font-size="8" dy="2">b</tspan><tspan dy="-2">)T/(KΦ)²</tspan>'; }
+    else if (S.m === 'plug') { bd = line(T => (-V - (RA + S.Rx) * T / K) / K); blab = '−48 V line'; }
+    else if (S.m === 'regen') { const Tb = -K * S.Il; bd = clip([[Tb, 0], [Tb, nm]]); blab = `T = −KΦ·${S.Il} A`; }
+    if (bd) el('path', {d: bd, fill: 'none', stroke: C.c2, 'stroke-width': 2}, g);
+    // load: opposes motion
+    el('path', {d: clip([[S.TL, nm], [S.TL, 0]]) + clip([[-S.TL, 0], [-S.TL, -nm]]), fill: 'none', stroke: C.load, 'stroke-width': 2, 'stroke-dasharray': '6 4'}, g);
+    // trajectory up to cursor
+    let d = `M${X(S.TL).toFixed(1)},${Y(sm.w0 * RPM).toFixed(1)}`;
+    for (const pt of sm.pts) { if (pt.t > p.t) break; d += `L${X(pt.T).toFixed(1)},${Y(pt.w * RPM).toFixed(1)}`; }
+    el('path', {d, fill: 'none', stroke: C.fg, 'stroke-width': 1.6, opacity: .75}, g);
+    el('circle', {cx: X(S.TL), cy: Y(sm.w0 * RPM), r: 4, fill: '#fff', stroke: C.c1, 'stroke-width': 2}, g);
+    el('circle', {cx: X(p.T), cy: Y(p.w * RPM), r: 6, fill: p.T < 0 && p.w > 0 ? C.c2 : C.c1, stroke: '#fff', 'stroke-width': 2}, g);
+    // legend
+    txt(g, XC + 6, QY1 - 22, '— motor at +48 V', {'font-size': 10, fill: '#6b7280'});
+    if (blab) txt(g, XC + 6, QY1 - 46, '— braking: ' + blab, {'font-size': 10, fill: C.c2});
+    txt(g, XC + 6, QY1 - 34, '- - load (opposes motion)', {'font-size': 10, fill: C.load});
+  }
+
+  // ---------- update ----------
+  function update() {
+    const sm = sim(); cur = Math.max(0, Math.min(cur, sm.pts.length - 1));
+    const p = sm.pts[cur], braking = cur > 0 || anim;
+    const pc = braking ? p : Object.assign({}, sm.pts[0], {i: sm.i0, T: S.TL, Va: V});
+    flyW = pc.w; drawCircuit(pc, braking);
+    drawEnergy(sm, p);
+    if (S.tab === 'T') drawTime(sm, p); else drawQuad(sm, p);
+    const end = sm.pts[sm.pts.length - 1];
+    const last = atT(sm, sm.tEnd);
+    const burnt = last.Era + last.Erx;
+    let html =
+      `<div><span class="k">Before braking:</span> ${fmt(sm.w0 * RPM, 4)} rpm, ${fmt(sm.i0, 3)} A</div>` +
+      `<div><span class="k">Kinetic energy:</span> ${fmt(sm.KE0, 3)} J</div>` +
+      `<div><span class="k">Stopping time:</span> <b>${sm.tstop === null ? `does not stop in ${TMAX} s` : fmt(sm.tstop, 3) + ' s'}</b></div>` +
+      `<div><span class="k">Peak current:</span> <b>${fmt(sm.ipk, 3)} A</b>${sm.i0 > 0.01 && sm.ipk > 0 ? ` (${fmt(sm.ipk / sm.i0, 2)}× running)` : ''}</div>` +
+      (last.Eret - last.Ein >= 0 ? `<div><span class="k">Back to supply:</span> <b>${fmt(last.Eret - last.Ein, 3)} J</b> net</div>` : `<div><span class="k">Drawn from supply:</span> <b>${fmt(last.Ein - last.Eret, 3)} J</b></div>`) +
+      `<div><span class="k">Burnt in resistors:</span> ${fmt(burnt, 3)} J</div>`;
+    if (S.m === 'plug' && sm.reverses) html += `<div class="full warn">Not disconnected at 0 rpm: the motor reverses and keeps running backwards (quadrant III, ${fmt(end.w * RPM, 3)} rpm after ${TMAX} s).</div>`;
+    else if (S.m === 'plug' && sm.ipk > 60) html += `<div class="full warn">Plugging current ≈ (V + E<sub>a</sub>)/R: nearly twice the start-up current. Add series resistance.</div>`;
+    else if (S.m === 'dyn' && sm.tstop === null) html += `<div class="full warn">Braking torque ∝ speed: it fades as the motor slows and cannot hold it at 0 rpm. A mechanical brake finishes the job.</div>`;
+    else if (S.m === 'regen' && last.Ein > 1) html += `<div class="full"><span class="k">Last few rpm:</span> E<sub>a</sub> &lt; I·R<sub>a</sub>, so the bridge applies a negative voltage and takes ${fmt(last.Ein, 2)} J back from the supply.</div>`;
+    $('out').innerHTML = html;
+    syncLabels();
+  }
+
+  // ---------- inputs ----------
+  function syncLabels() {
+    const P = PAR[S.m];
+    $('sP').style.display = P ? '' : 'none';
+    if (P) {
+      $('lP').innerHTML = `${P.lab} = <span>${fmt(S[P.key], 3)} ${P.unit}</span>`;
+      const ip = $('iP'); ip.min = P.min; ip.max = P.max; ip.step = P.step; ip.value = S[P.key];
+    }
+    $('vL').textContent = fmt(S.TL, 2) + ' N·m'; $('vJ').textContent = fmt(S.J, 3) + ' kg·m²';
+    document.querySelectorAll('#mBtns button').forEach(b => b.classList.toggle('on', b.dataset.m === S.m));
+    $('tabT').classList.toggle('on', S.tab === 'T'); $('tabQ').classList.toggle('on', S.tab === 'Q');
+    $('bDisc').style.display = S.m === 'plug' ? '' : 'none';
+    $('bDisc').textContent = `Disconnect at 0 rpm: ${S.disc ? 'on' : 'off'}`; $('bDisc').classList.toggle('on', !S.disc);
+    $('bCmp').textContent = `Compare all: ${S.cmp ? 'on' : 'off'}`; $('bCmp').classList.toggle('on', S.cmp);
+  }
+  function syncInputs() { $('iL').value = S.TL; $('iJ').value = S.J; syncLabels(); }
+  // after a change: keep the cursor at the same time (or show the whole run if it had finished)
+  function changed() {
+    const sm0 = sim(), tOld = sm0 ? sm0.pts[cur].t : 0, wasEnd = sm0 && tOld >= sm0.tEnd - 1e-6;
+    stop(); runAll();
+    const sm = sim();
+    cur = wasEnd ? atIndex(sm, sm.tEnd) : (tOld > 0 ? atIndex(sm, Math.min(tOld, sm.tEnd)) : 0);
+    update();
+  }
+  const atIndex = (sm, t) => Math.min(sm.pts.length - 1, Math.round(t / (DT * 40)));
+  $('iP').addEventListener('input', e => { S[PAR[S.m].key] = +e.target.value; changed(); });
+  $('iL').addEventListener('input', e => { S.TL = +e.target.value; changed(); });
+  $('iJ').addEventListener('input', e => { S.J = +e.target.value; changed(); });
+  document.querySelectorAll('#mBtns button').forEach(b => b.addEventListener('click', () => { S.m = b.dataset.m; stop(); runAll(); cur = 0; update(); }));
+  $('tabT').addEventListener('click', () => { S.tab = 'T'; update(); });
+  $('tabQ').addEventListener('click', () => { S.tab = 'Q'; update(); });
+  $('bDisc').addEventListener('click', () => { S.disc = !S.disc; changed(); });
+  $('bCmp').addEventListener('click', () => { S.cmp = !S.cmp; changed(); });
+
+  // scrub: tap / drag on the time plot
+  function scrub(ev) {
+    if (S.tab !== 'T') return;
+    const r = $('svgG').getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 400;
+    const t = Math.max(0, Math.min(tAxis, (x - X0) / (X1 - X0) * tAxis));
+    stop(); cur = atIndex(sim(), Math.min(t, sim().pts[sim().pts.length - 1].t)); update();
+  }
+  let dragging = false;
+  $('svgG').addEventListener('pointerdown', e => { dragging = true; scrub(e); });
+  window.addEventListener('pointermove', e => { if (dragging) scrub(e); });
+  window.addEventListener('pointerup', () => { dragging = false; });
+
+  // animation: the run is shown over ~2.5 s, whatever its length
+  let anim = null;
+  function stop() { if (anim) cancelAnimationFrame(anim); anim = null; }
+  function go() {
+    stop(); const sm = sim(), t0 = performance.now(), dur = 1200 + 1300 * Math.min(1, sm.tEnd / 3);
+    const step = now => {
+      const f = Math.max(0, Math.min(1, (now - t0) / dur));
+      cur = atIndex(sm, f * sm.tEnd); anim = f < 1 ? requestAnimationFrame(step) : null; update();
+    };
+    anim = requestAnimationFrame(step);
+  }
+  $('bGo').addEventListener('click', go);
+
+  // flywheel spin: 60× slower than the shaft (3640 rpm -> about 1 turn per second)
+  let lastT = null;
+  function spin(now) {
+    if (lastT !== null) {
+      const dt = Math.min(0.1, (now - lastT) / 1000);
+      flyAng = (flyAng + flyW * RPM / 10 * dt) % 360;   // rpm/60 visual -> rpm/3600 rev/s -> rpm/10 deg/s
+      const f = document.getElementById('fly');
+      if (f) f.setAttribute('transform', `rotate(${flyAng.toFixed(1)} ${MX} ${MY})`);
+      // current dots: speed grows with |I|, direction is built into the path
+      flowOff -= Math.min(160, 18 + 5 * Math.abs(flowI)) * dt;
+      flowOff %= 1000;
+      document.querySelectorAll('#svgC .flow').forEach(e => e.setAttribute('stroke-dashoffset', flowOff.toFixed(1)));
+    }
+    lastT = now; requestAnimationFrame(spin);
+  }
+  requestAnimationFrame(spin);
+  function preset(p) {
+    stop(); Object.assign(S, DEF, {tab: S.tab}, p); syncInputs(); runAll();
+    cur = p.cur === 'end' ? atIndex(sim(), sim().tEnd) : 0; update();
+  }
+  $('bPre').addEventListener('click', () => { stop(); cur = 0; update(); });
+
+  // ---------- quiz ----------
+  const QUIZ = [
+    ['Coast: switch the supply off and let the 1 N·m load stop the flywheel. How long does it take?',
+     'Before braking: 3640 rpm (381 rad/s), KE = ½ × 0.013 × 381² = 943 J. With no motor torque, J dω/dt = −1 N·m: 77 rad/s², so 381/77 = 4.95 s. All 943 J goes into the load.',
+     {m: 'coast', go: true}],
+    ['Dynamic braking: choose R<sub>b</sub> so that the braking current starts at 20 A.',
+     'At the instant of braking E<sub>a</sub> = 43.6 V, so R<sub>a</sub> + R<sub>b</sub> = 43.6/20 = 2.18 Ω: R<sub>b</sub> ≈ 1.7 Ω. Braking torque = 0.115 × 20 = 2.3 N·m (plus the 1 N·m load). It stops in about 2.6 s; most of the energy heats R<sub>b</sub>, not the motor.',
+     {m: 'dyn', Rb: 1.7, go: true}],
+    ['Remove the load (T<sub>load</sub> = 0) and brake dynamically with R<sub>b</sub> = 2 Ω. Does it stop?',
+     'No. Braking torque = KΦ·E<sub>a</sub>/(R<sub>a</sub>+R<sub>b</sub>) ∝ speed, so the speed decays exponentially with τ = J(R<sub>a</sub>+R<sub>b</sub>)/(KΦ)² = 0.013 × 2.5/0.0131 = 2.5 s. After 6 s it still turns at about 350 rpm. Dynamic braking needs a mechanical brake to finish and to hold.',
+     {m: 'dyn', TL: 0, go: true}],
+    ['Plugging with no series resistor (R<sub>ext</sub> = 0). What current flows at the instant the polarity is reversed?',
+     'The supply and E<sub>a</sub> now add: I = (48 + 43.6)/0.5 ≈ 183 A, almost twice the 96 A start-up current (only L<sub>a</sub> slows the rise, so the simulated peak is about 177 A). That is why plugging needs a series resistor: R<sub>ext</sub> = 4 Ω keeps it at about 20 A.',
+     {m: 'plug', Rx: 0, go: true}],
+    ['Plugging with R<sub>ext</sub> = 4 Ω. Compare the energy burnt in the resistors with the kinetic energy.',
+     'The kinetic energy (943 J) is burnt, and the supply delivers another 1.3 kJ while it pushes against E<sub>a</sub>: about 1.9 kJ in R<sub>a</sub> + R<sub>ext</sub>. With no load this approaches 3 × KE. Fastest of the resistor methods, but the most heat.',
+     {m: 'plug', go: true, cur: 'end'}],
+    ['Plugging again, but turn "Disconnect at 0 rpm" off. What happens after the motor stops?',
+     'The reversed supply is still connected, so the motor accelerates backwards: the operating point leaves quadrant II and moves into quadrant III (reverse motoring), towards about −730 rpm with R<sub>ext</sub> = 4 Ω. A zero-speed switch must open the circuit.',
+     {m: 'plug', disc: false, go: true, tab: 'Q'}],
+    ['Regenerative braking at 20 A. How much energy goes back to the supply, and why not all 943 J?',
+     'About 355 J. It stops in 1.5 s. Meanwhile R<sub>a</sub> takes I²R = 200 W (about 300 J) and the load takes about 290 J. Lower current returns a larger share to the supply but stops more slowly. Regeneration needs a supply that accepts current back: a battery or an H-bridge, not a diode rectifier.',
+     {m: 'regen', go: true}],
+  ];
+  let qi = 0;
+  function showQ() {
+    $('qn').textContent = `(${qi + 1}/${QUIZ.length})`;
+    $('qq').innerHTML = QUIZ[qi][0]; $('qa').innerHTML = QUIZ[qi][1]; $('qa').style.display = 'none';
+  }
+  $('qshow').addEventListener('click', () => { $('qa').style.display = 'block'; });
+  $('qnext').addEventListener('click', () => { qi = (qi + 1) % QUIZ.length; showQ(); });
+  $('qset').addEventListener('click', () => {
+    const p = Object.assign({}, QUIZ[qi][2]); const g = p.go; delete p.go;
+    if (p.tab) S.tab = p.tab; preset(p); if (g && p.cur !== 'end') go();
+  });
+
+  // URL options: m=coast|dyn|plug|regen, TL=, J=, Rb=, Rx=, Il=, nodisc, nocmp, tab=Q, go, end
+  if (NAMES[q.get('m')]) S.m = q.get('m');
+  for (const kk of ['TL', 'J', 'Rb', 'Rx', 'Il']) if (q.has(kk)) S[kk] = +q.get(kk);
+  if (q.has('nodisc')) S.disc = false;
+  if (q.has('nocmp')) S.cmp = false;
+  if (q.get('tab') === 'Q') S.tab = 'Q';
+  syncInputs(); showQ(); runAll();
+  cur = q.has('end') ? atIndex(sim(), sim().tEnd) : 0;
+  update();
+  if (q.has('go')) go();
+  window.__brk = {S, sims, simulate, K};
+})();
+</script>
+</body>
+</html>

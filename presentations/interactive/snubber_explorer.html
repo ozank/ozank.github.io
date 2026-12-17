@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RC Snubber Explorer</title>
+<link href="https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2937; --muted:#6b7280; --grid:#e5e7eb; --panel:#f8fafc;
+    --v:#d97706; --ghost:#9ca3af; --snb:#2563eb; --ok:#047857; --blue:#2563eb; --sat:#dc2626; --cur:#7c3aed;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:6px 14px 10px}
+  header h1{font-family:'Yanone Kaffeesatz',sans-serif;font-weight:400;font-size:30px;margin:2px 0 0}
+  header p{margin:0 0 4px;color:var(--muted)}
+  body.embed header, body.embed .quiz{display:none}
+  svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+  svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .vis{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:flex-start}
+  #cbox{flex:1 1 330px;min-width:0}
+  #sbox{flex:1.3 1 400px;min-width:0}
+  #sp{cursor:crosshair;touch-action:manipulation}
+  .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:12px;color:var(--muted);margin:0 0 4px}
+  .legend i{display:inline-block;width:14px;height:3px;margin-right:4px;vertical-align:3px;border-radius:2px}
+  .controls{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:4px}
+  .slider{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0}
+  .slider label{white-space:nowrap;font-weight:600;min-width:130px}
+  .slider input{flex:1;min-width:0;accent-color:#374151}
+  .buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .buttons .lbl{font-size:12px;color:var(--muted);margin-right:-2px}
+  .sep{width:1px;height:22px;background:var(--grid);margin:0 4px}
+  button{font:inherit;font-size:13px;padding:4px 11px;border:1px solid #d1d5db;border-radius:6px;
+    background:#fff;color:var(--fg);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:hover{background:#f3f4f6}
+  button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  input[type=range]{height:28px;touch-action:pan-y}
+  input[type=number]{font:inherit;width:90px;padding:3px 6px;border:1px solid #d1d5db;border-radius:6px}
+  details.circ{flex:1 1 100%}
+  details.circ summary{cursor:pointer;color:var(--muted);font-size:13px;margin:2px 0}
+  details.circ .controls{margin-top:0}
+  .hide{display:none!important}
+  .explain{margin-top:6px;padding:6px 11px;border-radius:8px;border:1px solid #bfdbfe;background:#eff6ff;min-height:3.2em}
+  .explain.bad{border-color:#fecaca;background:#fef2f2}
+  .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px;
+    margin-top:6px;background:var(--panel);padding:7px 11px;border-radius:8px;border:1px solid var(--grid)}
+  .readout .k{color:var(--muted)}
+  .warn{color:var(--sat);font-weight:700}
+  .good{color:var(--ok);font-weight:700}
+  .board{margin-top:6px;padding:7px 11px;border-radius:8px;border:1px solid #ddd6fe;background:#f5f3ff}
+  .board h3{margin:0 0 3px;font-size:15px}
+  .board .row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:5px}
+  .board table{border-collapse:collapse;margin-top:6px;font-size:13px}
+  .board td,.board th{border:1px solid #e5e7eb;padding:2px 8px;text-align:left;background:#fff}
+  .quiz{margin-top:10px;background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:7px 11px}
+  .quiz h3{margin:0 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .quiz .q{font-weight:600}
+  .quiz .a{margin-top:6px;display:none;border-left:3px solid var(--ok);padding:2px 0 2px 10px}
+  .quiz .a .ans{color:var(--ok);font-weight:600}
+  .quiz .row{display:flex;gap:6px;margin-top:6px}
+  .nav{font-size:13px;margin:0 0 2px;color:var(--muted)}
+  .nav a{color:var(--blue);text-decoration:none;margin-right:10px}
+  .nav b{margin-right:10px;color:var(--fg)}
+  body.embed .wrap{padding:0 6px 4px}
+  body.embed #cp{max-height:230px} body.embed #sp{max-height:250px}
+  body.embed .legend{margin:0;font-size:11px}
+  body.embed .controls{gap:3px 12px;margin-top:0}
+  body.embed .buttons{gap:4px}
+  body.embed button{font-size:12px;padding:2px 8px}
+  body.embed .slider input{height:22px}
+  body.embed .slider label{font-size:13px;min-width:110px}
+  body.embed .explain{font-size:12.5px;padding:3px 9px;margin-top:3px;min-height:0}
+  body.embed .readout{font-size:12px;margin-top:3px;padding:3px 9px;gap:0 10px;grid-template-columns:repeat(3,1fr)}
+  body.embed .xtra{display:none}
+  @media (max-height:500px){header{display:none}}
+  @media (max-width:640px){
+    .wrap{padding:4px 8px 12px}
+    header h1{font-size:26px}
+    #sbox{order:-1}
+    .controls{gap:10px;margin-top:8px}
+    .slider{flex:1 1 100%}
+    .slider label{min-width:130px;font-size:15px}
+    input[type=range]{height:36px}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:26px;height:26px}
+    .buttons{width:100%}
+    .buttons button{flex:1;min-height:42px;font-size:15px;padding:6px 4px}
+    .buttons .lbl{width:100%}
+    .sep{display:none}
+    .readout{grid-template-columns:1fr;font-size:13px}
+    body.embed .readout{grid-template-columns:1fr 1fr}
+    input[type=number]{font-size:16px;width:100px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>RC Snubber Explorer</h1>
+    <div class="nav"><b>RC snubber</b><a href="rcd_clamp_explorer.html">RCD clamp (flyback) →</a></div>
+    <p>The switching cell of a buck converter: when Q1 turns off, the inductor current moves to the Q2 diode. The loop inductance L<sub>s</sub> (input capacitor + PCB + package) and Q1's capacitance C<sub>p</sub> ring while this happens. The scope shows the voltage across Q1. Add a test capacitor or an RC snubber and watch the scope. Diode reverse recovery is not modelled.</p>
+  </header>
+
+  <div class="vis">
+    <div id="cbox"><svg id="cp" viewBox="0 0 380 300" role="img" aria-label="Buck switching cell: input source, loop inductance, Q1 with parasitic capacitance, Q2 diode, inductor current, RC snubber across Q1"></svg></div>
+    <div id="sbox"><svg id="sp" viewBox="0 0 420 290" role="img" aria-label="Oscilloscope view of the voltage across Q1 at turn-off"></svg>
+      <div class="legend" id="legend"></div></div>
+  </div>
+
+  <div class="controls">
+    <div class="buttons">
+      <span class="lbl">Across the switch:</span><button data-mode="none">Nothing</button><button data-mode="test">Test capacitor</button><button data-mode="rc">RC snubber</button>
+    </div>
+    <div class="slider" id="rsbox"><label for="rs">R<sub>s</sub> = <span id="rsv"></span></label><input id="rs" type="range" min="0" step="1"></div>
+    <div class="slider"><label for="cs"><span id="csl">C<sub>s</sub></span> = <span id="csv"></span></label><input id="cs" type="range" min="0" step="1"></div>
+    <div class="buttons">
+      <span class="lbl">Scope:</span><button data-td="auto">Auto</button><button data-td="5">5 ns/div</button><button data-td="10">10 ns</button><button data-td="20">20 ns</button><button data-td="50">50 ns</button>
+      <span class="sep"></span><button id="clr">Clear cursors</button>
+    </div>
+    <details class="circ" id="circ">
+      <summary>Circuit values (loop inductance, switch capacitance, bus voltage…)</summary>
+      <div class="controls">
+        <div class="buttons"><span class="lbl">Preset:</span><button data-pre="400">400 V, 20 A leg</button><button data-pre="48">48 V, 6 A (hardware project)</button></div>
+        <div class="slider"><label for="ls">L<sub>s</sub> = <span id="lsv"></span></label><input id="ls" type="range" min="1" max="200" step="0.5"></div>
+        <div class="slider"><label for="cpar">C<sub>p</sub> = <span id="cpv"></span></label><input id="cpar" type="range" min="50" max="2000" step="10"></div>
+        <div class="slider"><label for="tf">current fall t<sub>f</sub> = <span id="tfv"></span></label><input id="tf" type="range" min="1" max="60" step="1"></div>
+        <div class="slider"><label for="vdc">V<sub>dc</sub> = <span id="vdcv"></span></label><input id="vdc" type="range" min="12" max="800" step="1"></div>
+        <div class="slider"><label for="il">load I = <span id="ilv"></span></label><input id="il" type="range" min="1" max="50" step="0.5"></div>
+        <div class="slider"><label for="fsw">f<sub>sw</sub> = <span id="fswv"></span></label><input id="fsw" type="range" min="10" max="500" step="5"></div>
+      </div>
+    </details>
+    <div class="buttons xtra"><button id="mystery">Mystery board (in-class exercise)</button><button id="free" class="hide">Back to free mode</button></div>
+  </div>
+
+  <div class="board hide" id="board">
+    <h3 id="btitle"></h3>
+    <div id="bspec"></div>
+    <div class="row">
+      <label>Board number <input id="bnum" type="number" min="1" max="99" step="1"></label>
+      <button id="bgo">Load board</button>
+    </div>
+    <div class="row">
+      <label>Your C<sub>p</sub> estimate <input id="ecp" type="number" min="1" step="1"> pF</label>
+      <label>Your L<sub>s</sub> estimate <input id="els" type="number" min="0.1" step="0.1"> nH</label>
+      <button id="bcheck">Check my design</button>
+    </div>
+    <div id="bres"></div>
+  </div>
+
+  <div class="explain" id="explain"></div>
+  <div class="readout" id="out"></div>
+
+  <div class="quiz">
+    <h3>Check yourself <span id="qn"></span></h3>
+    <div class="q" id="qq"></div>
+    <div class="a" id="qa"></div>
+    <div class="row buttons"><button id="qshow">Show answer</button><button id="qnext">Next ▶</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  if (q.has('embed')) document.body.classList.add('embed');
+  const num = (k, d) => q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : d;
+
+  // E12 parts
+  const E12 = [1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
+  const series = (lo, hi) => { const a = []; for (let d = lo; d <= hi * 1.001; d *= 10) E12.forEach(m => { const x = +(m * d).toPrecision(3); if (x >= lo * 0.999 && x <= hi * 1.001) a.push(x); }); return a; };
+  const RS = series(0.1, 100);            // ohm
+  const CS = series(100e-12, 22e-9);      // F
+  const nearest = (arr, x) => arr.reduce((b, v, i) => Math.abs(Math.log(v / x)) < Math.abs(Math.log(arr[b] / x)) ? i : b, 0);
+  $('rs').max = RS.length - 1; $('cs').max = CS.length - 1;
+
+  const fmtC = c => c >= 1e-9 ? (+(c * 1e9).toPrecision(3)) + ' nF' : (+(c * 1e12).toPrecision(3)) + ' pF';
+  const fmtR = r => (+r.toPrecision(3)) + ' Ω';
+  const fmtF = f => f >= 1e6 ? (f / 1e6).toFixed(f >= 1e8 ? 0 : 1) + ' MHz' : (f / 1e3).toFixed(0) + ' kHz';
+  const fmtT = t => t >= 1e-6 ? (t * 1e6).toFixed(2) + ' µs' : (t * 1e9).toFixed(t < 10e-9 ? 1 : 0) + ' ns';
+  const fmtP = p => p >= 1 ? p.toFixed(2) + ' W' : (p * 1e3).toFixed(0) + ' mW';
+
+  // ---------- state ----------
+  let mode = 'none', td = 'auto', exMode = false, board = null, curs = [], checked = false, rating = 650;
+  function preset(p) {
+    if (p === '48') { $('ls').value = 20; $('cpar').value = 500; $('tf').value = 10; $('vdc').value = 48; $('il').value = 6; $('fsw').value = 100; rating = 100; }
+    else { $('ls').value = 50; $('cpar').value = 200; $('tf').value = 10; $('vdc').value = 400; $('il').value = 20; $('fsw').value = 100; rating = 650; }
+    $('rs').value = nearest(RS, 15); $('cs').value = nearest(CS, 680e-12); curPre = p;
+  }
+  let curPre = '400';
+  preset(q.get('preset') === '48' ? '48' : '400');
+  if (['none', 'test', 'rc'].includes(q.get('mode'))) mode = q.get('mode');
+  if (q.has('Ls')) $('ls').value = num('Ls', 50);
+  if (q.has('Cp')) $('cpar').value = num('Cp', 200);
+  if (q.has('tf')) $('tf').value = num('tf', 10);
+  if (q.has('Vdc')) $('vdc').value = num('Vdc', 400);
+  if (q.has('I')) $('il').value = num('I', 20);
+  if (q.has('fsw')) $('fsw').value = num('fsw', 100);
+  if (q.has('Rs')) $('rs').value = nearest(RS, num('Rs', 15));
+  if (q.has('Cs')) $('cs').value = nearest(CS, num('Cs', 680) * 1e-12);
+  if (q.has('rating')) rating = num('rating', rating);
+
+  // ---------- mystery boards ----------
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function makeBoard(n) {
+    const r = rng(n * 7919 + 1013);
+    let Ls, Cp;
+    do { Ls = Math.round(10 + 20 * r()) * 1e-9; Cp = Math.round((300 + 600 * r()) / 10) * 10e-12; } while (Math.sqrt(Ls / Cp) < 4.7);
+    return { n, Ls, Cp, Vdc: 48, I: 6, tf: 10e-9, fsw: 100e3, rating: 100, spk: 65, sset: 60e-9, sloss: 0.75 };
+  }
+
+  // ---------- circuit parameters ----------
+  function params() {
+    if (exMode) return { Ls: board.Ls, Cp: board.Cp, Vdc: board.Vdc, I: board.I, tf: board.tf, fsw: board.fsw, Rs: RS[+$('rs').value], Cs: CS[+$('cs').value] };
+    return { Ls: +$('ls').value * 1e-9, Cp: +$('cpar').value * 1e-12, Vdc: +$('vdc').value, I: +$('il').value, tf: +$('tf').value * 1e-9, fsw: +$('fsw').value * 1e3, Rs: RS[+$('rs').value], Cs: CS[+$('cs').value] };
+  }
+
+  // ---------- simulation (RK4) ----------
+  // states: v (switch voltage), vc (snubber cap), iD (diode / commutation-loop current through Ls)
+  function sim(P, m, Tend) {
+    const { Ls, Cp, Vdc, I, tf, Rs, Cs } = P;
+    const Rl = Math.sqrt(Ls / Cp) / 20;              // loop losses at the ring frequency: Q ≈ 20 without snubber
+    const Ceff = Cp + (m === 'test' ? Cs : 0);
+    const T1 = 2 * Math.PI * Math.sqrt(Ls * Ceff);
+    let dt = Math.min(T1 / 300, tf / 20);
+    if (m === 'rc') dt = Math.min(dt, Rs * Cs * Cp / (Cs + Cp) / 3, 2 * Math.PI * Math.sqrt(Ls * (Cp + Cs)) / 300);
+    let n = Math.ceil(Tend / dt); if (n > 120000) { n = 120000; dt = Tend / n; }
+    const f = (t, v, vc, iD, o) => {
+      const ich = t < tf ? I * (1 - t / tf) : 0;
+      const on = iD > 0 || v >= Vdc;
+      const iS = m === 'rc' ? (v - vc) / Rs : 0;
+      o[0] = (I - ich - iD - iS) / Ceff; o[1] = m === 'rc' ? iS / Cs : 0; o[2] = on ? (v - Vdc - Rl * (iD - I)) / Ls : 0;   // Rl: AC (skin-effect) loss of the loop, no DC drop
+    };
+    const a = [0, 0, 0], b = [0, 0, 0], c = [0, 0, 0], d = [0, 0, 0];
+    let v = 0, vc = 0, iD = 0, t = 0;
+    const T = new Float64Array(n + 1), V = new Float64Array(n + 1);
+    for (let k = 1; k <= n; k++) {
+      f(t, v, vc, iD, a);
+      f(t + dt / 2, v + dt / 2 * a[0], vc + dt / 2 * a[1], iD + dt / 2 * a[2], b);
+      f(t + dt / 2, v + dt / 2 * b[0], vc + dt / 2 * b[1], iD + dt / 2 * b[2], c);
+      f(t + dt, v + dt * c[0], vc + dt * c[1], iD + dt * c[2], d);
+      v += dt / 6 * (a[0] + 2 * b[0] + 2 * c[0] + d[0]);
+      vc += dt / 6 * (a[1] + 2 * b[1] + 2 * c[1] + d[1]);
+      iD += dt / 6 * (a[2] + 2 * b[2] + 2 * c[2] + d[2]);
+      if (iD < 0 && v < Vdc) iD = 0;
+      t += dt; T[k] = t; V[k] = v;
+    }
+    return { T, V, n, Vdc };
+  }
+  function metrics(s) {
+    const { T, V, n, Vdc } = s; let pk = 0, tpk = 0;
+    for (let k = 0; k <= n; k++) if (V[k] > pk) { pk = V[k]; tpk = T[k]; }
+    const mx = [];
+    for (let k = 1; k < n && mx.length < 4; k++) if (T[k] >= tpk && V[k] > V[k - 1] && V[k] >= V[k + 1] && V[k] > Vdc + 0.002 * Vdc) mx.push(T[k]);
+    const fr = mx.length >= 3 ? 2 / (mx[2] - mx[0]) : mx.length === 2 ? 1 / (mx[1] - mx[0]) : null;
+    const band = Math.max(2, 0.04 * Vdc); let ts = 0;
+    for (let k = n; k >= 0; k--) if (Math.abs(V[k] - Vdc) > band) { ts = T[k]; break; }
+    const settled = ts < T[n] * 0.98;
+    return { pk, fr, ts, settled, band };
+  }
+
+  // ---------- SVG helpers ----------
+  const NS = 'http://www.w3.org/2000/svg';
+  function mk(svg) { const sc = innerWidth < 640 ? 1.25 : 1; return (tag, at, txt) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, k === 'font-size' && typeof at[k] === 'number' ? at[k] * sc : at[k]); if (txt != null) e.innerHTML = txt; svg.appendChild(e); return e; }; }
+
+  function drawCircuit(P) {
+    // buck commutation cell: Q1 (S) on top, Q2 diode (D) below, inductor current I out of the switch node
+    const svg = $('cp'); svg.innerHTML = ''; const e = mk(svg);
+    const W = '#374151', sn = mode === 'none' ? '#d1d5db' : '#2563eb', dash = mode === 'none' ? '4 3' : '';
+    const L = (x1, y1, x2, y2, c = W, w = 2, da = '') => e('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, 'stroke-dasharray': da, 'stroke-linecap': 'round' });
+    const T = (x, y, s, o = {}) => e('text', Object.assign({ x, y, 'font-size': 12, fill: '#1f2937' }, o), s);
+    // rails and source
+    L(40, 40, 52, 40); L(112, 40, 210, 40); L(40, 270, 348, 270);
+    L(40, 40, 40, 135); L(40, 175, 40, 270);
+    e('circle', { cx: 40, cy: 155, r: 20, fill: '#fff', stroke: W, 'stroke-width': 2 });
+    T(40, 150, '+', { 'text-anchor': 'middle', 'font-size': 14 }); T(40, 170, '−', { 'text-anchor': 'middle', 'font-size': 14 });
+    T(66, 151, 'V<tspan font-size="9" dy="3">in</tspan>', { 'font-weight': 700 }); T(66, 168, P.Vdc.toFixed(0) + ' V', { 'font-size': 11 });
+    // Ls on the input rail
+    let p = 'M52 40'; for (let i = 0; i < 4; i++) p += ' a7.5 7.5 0 0 1 15 0';
+    e('path', { d: p, fill: 'none', stroke: '#ea580c', 'stroke-width': 2.4 });
+    T(82, 22, 'L<tspan font-size="9" dy="3">s</tspan>', { 'text-anchor': 'middle', 'font-weight': 700, fill: '#ea580c' });
+    T(82, 62, exMode ? '? nH' : (P.Ls * 1e9).toFixed(1) + ' nH', { 'text-anchor': 'middle', 'font-size': 11, fill: '#9a3412' });
+    // Q1 package with Cp
+    e('rect', { x: 145, y: 52, width: 100, height: 84, rx: 6, fill: '#f9fafb', stroke: '#9ca3af', 'stroke-dasharray': '4 3' });
+    L(210, 40, 210, 66); L(210, 116, 210, 150);
+    L(210, 116, 227, 72, '#111827', 2.4); e('circle', { cx: 210, cy: 66, r: 2.5, fill: '#111827' }); e('circle', { cx: 210, cy: 116, r: 2.5, fill: '#111827' });
+    T(230, 104, 'Q1', { 'font-weight': 700, 'font-size': 11 });
+    L(210, 60, 172, 60, '#7c3aed', 1.6, '3 2'); L(172, 60, 172, 86, '#7c3aed', 1.6, '3 2'); L(160, 86, 184, 86, '#7c3aed', 2.2); L(160, 93, 184, 93, '#7c3aed', 2.2);
+    L(172, 93, 172, 124, '#7c3aed', 1.6, '3 2'); L(172, 124, 210, 124, '#7c3aed', 1.6, '3 2');
+    T(190, 80, 'C<tspan font-size="8" dy="3">p</tspan>', { fill: '#7c3aed', 'font-weight': 700, 'font-size': 11 });
+    T(195, 132, exMode ? '? pF' : (P.Cp * 1e12).toFixed(0) + ' pF', { fill: '#6d28d9', 'font-size': 10, 'text-anchor': 'middle' });
+    // switch node, diode, inductor current
+    L(210, 150, 348, 150); e('circle', { cx: 260, cy: 150, r: 3, fill: W }); e('circle', { cx: 210, cy: 150, r: 3, fill: W });
+    L(260, 150, 260, 196); L(260, 220, 260, 270);
+    e('path', { d: 'M248 220 L272 220 L260 198 Z', fill: '#fff', stroke: W, 'stroke-width': 2 }); L(248, 197, 272, 197);
+    T(276, 214, 'D', { 'font-weight': 700 }); T(276, 228, 'Q2 diode', { 'font-size': 9.5, fill: '#6b7280' });
+    L(348, 150, 348, 190); L(348, 230, 348, 270);
+    e('circle', { cx: 348, cy: 210, r: 18, fill: '#fff', stroke: W, 'stroke-width': 2 });
+    L(348, 200, 348, 220); e('path', { d: 'M342 214 L348 222 L354 214', fill: 'none', stroke: W, 'stroke-width': 2 });
+    T(348, 248, 'inductor', { 'text-anchor': 'middle', 'font-size': 10, fill: '#6b7280' }); T(348, 262, P.I.toFixed(P.I % 1 ? 1 : 0) + ' A', { 'text-anchor': 'middle', 'font-size': 11 });
+    T(214, 166, 'v<tspan font-size="8" dy="2">sw</tspan>', { 'font-size': 11, fill: '#b45309', 'font-weight': 700 });
+    // snubber across Q1 (drain at the rail after Ls, source at the switch node)
+    L(125, 40, 125, 56, sn, 2, dash);
+    if (mode === 'rc' || mode === 'none') e('path', { d: 'M125 56 l7 4 l-14 6 l14 6 l-14 6 l14 6 l-14 6 l7 4', fill: 'none', stroke: sn, 'stroke-width': 2, 'stroke-dasharray': dash });
+    else L(125, 56, 125, 94, sn, 2);
+    L(125, 94, 125, 106, sn, 2, dash); L(112, 106, 138, 106, sn, 2.6); L(112, 114, 138, 114, sn, 2.6); L(125, 114, 125, 150, sn, 2, dash); L(125, 150, 210, 150, sn, 2, dash);
+    if (mode === 'rc') { T(118, 72, 'R<tspan font-size="8" dy="3">s</tspan>', { fill: sn, 'font-weight': 700, 'text-anchor': 'end' }); T(118, 86, fmtR(P.Rs), { fill: sn, 'font-size': 10, 'text-anchor': 'end' }); }
+    if (mode !== 'none') { T(108, 112, mode === 'test' ? 'C<tspan font-size="8" dy="3">test</tspan>' : 'C<tspan font-size="8" dy="3">s</tspan>', { fill: sn, 'font-weight': 700, 'text-anchor': 'end' }); T(108, 127, fmtC(P.Cs), { fill: sn, 'font-size': 10, 'text-anchor': 'end' }); }
+    else T(118, 90, 'no snubber', { fill: '#9ca3af', 'font-size': 9.5, 'text-anchor': 'end' });
+    T(190, 292, 'loop: V<tspan font-size="8" dy="2">in</tspan><tspan dy="-2"> → L</tspan><tspan font-size="8" dy="2">s</tspan><tspan dy="-2"> → Q1 → D → back</tspan>', { 'text-anchor': 'middle', 'font-size': 10, fill: '#9a3412' });
+  }
+
+  // scope geometry
+  const X0 = 40, X1 = 410, Y0 = 14, Y1 = 254, NX = 10, NY = 8;
+  let lastScope = null;
+  function pickVdiv(vmax) { for (const d of [5, 10, 20, 50, 100, 200, 500]) if (d * NY >= vmax * 1.08) return d; return 1000; }
+  function drawScope(P, main, ghost, tdiv) {
+    const svg = $('sp'); svg.innerHTML = ''; const e = mk(svg);
+    const rat = exMode ? board.rating : rating;
+    let vmax = Math.max(P.Vdc * 1.2, ...[main, ghost].filter(Boolean).map(s => metrics(s).pk), rat * 0.0 + 0);
+    vmax = Math.max(vmax, Math.min(rat, vmax * 1.25));
+    const vdiv = pickVdiv(vmax);
+    const t0 = -tdiv, tw = NX * tdiv;
+    const xs = t => X0 + (t - t0) / tw * (X1 - X0), ys = v => Y1 - v / (vdiv * NY) * (Y1 - Y0);
+    e('rect', { x: X0, y: Y0, width: X1 - X0, height: Y1 - Y0, fill: '#0b1220', rx: 3 });
+    for (let i = 1; i < NX; i++) e('line', { x1: X0 + i * (X1 - X0) / NX, y1: Y0, x2: X0 + i * (X1 - X0) / NX, y2: Y1, stroke: '#26324a', 'stroke-width': 1, 'stroke-dasharray': i === 1 ? '' : '2 3' });
+    for (let j = 1; j < NY; j++) e('line', { x1: X0, y1: Y0 + j * (Y1 - Y0) / NY, x2: X1, y2: Y0 + j * (Y1 - Y0) / NY, stroke: '#26324a', 'stroke-width': 1, 'stroke-dasharray': '2 3' });
+    // labels
+    for (let j = 0; j <= NY; j += 2) e('text', { x: X0 - 4, y: ys(j * vdiv) + 4, 'font-size': 10, fill: '#6b7280', 'text-anchor': 'end' }, j * vdiv);
+    e('text', { x: X0, y: 270, 'font-size': 11, fill: '#374151' }, `${Math.round(tdiv * 1e9)} ns/div   ·   ${vdiv} V/div   ·   trigger: gate off`);
+    e('text', { x: 12, y: (Y0 + Y1) / 2, 'font-size': 11, fill: '#6b7280', transform: `rotate(-90 12 ${(Y0 + Y1) / 2})`, 'text-anchor': 'middle' }, 'v (V)');
+    // Vdc and rating lines
+    e('line', { x1: X0, y1: ys(P.Vdc), x2: X1, y2: ys(P.Vdc), stroke: '#64748b', 'stroke-dasharray': '6 4', 'stroke-width': 1 });
+    e('text', { x: X1 - 3, y: ys(P.Vdc) + 13, 'font-size': 10, fill: '#94a3b8', 'text-anchor': 'end' }, 'V<tspan font-size="8" dy="2">dc</tspan>');
+    if (rat <= vdiv * NY) {
+      e('line', { x1: X0, y1: ys(rat), x2: X1, y2: ys(rat), stroke: '#ef4444', 'stroke-dasharray': '6 4', 'stroke-width': 1.2 });
+      e('text', { x: X1 - 3, y: ys(rat) - 4, 'font-size': 10, fill: '#f87171', 'text-anchor': 'end' }, `device rating ${rat} V`);
+    }
+    if (exMode) { e('line', { x1: X0, y1: ys(board.spk), x2: X1, y2: ys(board.spk), stroke: '#22c55e', 'stroke-dasharray': '2 3', 'stroke-width': 1 });
+      e('text', { x: X0 + 4, y: ys(board.spk) - 4, 'font-size': 10, fill: '#4ade80' }, `spec ${board.spk} V`); }
+    const path = (s, col, w) => {
+      let d = `M${xs(t0).toFixed(1)} ${ys(0).toFixed(1)} L${xs(0).toFixed(1)} ${ys(0).toFixed(1)}`;
+      const step = Math.max(1, Math.floor(s.n / 900));
+      for (let k = 0; k <= s.n; k += step) { if (s.T[k] > t0 + tw) break; d += ` L${xs(s.T[k]).toFixed(1)} ${ys(Math.min(s.V[k], vdiv * NY * 1.02)).toFixed(1)}`; }
+      e('path', { d, fill: 'none', stroke: col, 'stroke-width': w, 'stroke-linejoin': 'round' });
+    };
+    if (ghost) path(ghost, '#64748b', 1.3);
+    path(main, '#fbbf24', 2);
+    // cursors
+    curs.forEach((t, i) => {
+      const x = xs(t); if (x < X0 || x > X1) return;
+      e('line', { x1: x, y1: Y0, x2: x, y2: Y1, stroke: '#a78bfa', 'stroke-width': 1.4 });
+      e('text', { x: x + 3, y: Y0 + 12, 'font-size': 11, fill: '#c4b5fd', 'font-weight': 700 }, i ? 'B' : 'A');
+    });
+    if (curs.length === 2) {
+      const dt = Math.abs(curs[1] - curs[0]);
+      e('rect', { x: X0 + 4, y: Y1 - 38, width: 150, height: 34, rx: 4, fill: '#1e1b4b', opacity: 0.9 });
+      e('text', { x: X0 + 10, y: Y1 - 24, 'font-size': 11, fill: '#ddd6fe' }, `Δt = ${fmtT(dt)}`);
+      e('text', { x: X0 + 10, y: Y1 - 10, 'font-size': 11, fill: '#ddd6fe' }, `1/Δt = ${fmtF(1 / dt)}`);
+    } else {
+      e('text', { x: X0 + 6, y: Y1 - 8, 'font-size': 10.5, fill: '#a5b4fc' }, curs.length ? 'tap again for cursor B' : 'tap the trace to place cursor A (snaps to peaks)');
+    }
+    lastScope = { t0, tw, main };
+  }
+  // tap to place cursor, snap to nearest local maximum within ±0.4 div
+  $('sp').addEventListener('click', ev => {
+    if (!lastScope) return;
+    const svg = $('sp'), pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    if (p.x < X0 || p.x > X1) return;
+    let t = lastScope.t0 + (p.x - X0) / (X1 - X0) * lastScope.tw;
+    const s = lastScope.main, win = 0.04 * lastScope.tw; let best = null;
+    for (let k = 1; k < s.n; k++) { if (Math.abs(s.T[k] - t) > win) continue; if (s.V[k] > s.V[k - 1] && s.V[k] >= s.V[k + 1] && (best === null || s.V[k] > s.V[best])) best = k; }
+    if (best !== null) t = s.T[best];
+    if (curs.length >= 2) curs = [];
+    curs.push(t); render();
+  });
+
+  function legend() {
+    $('legend').innerHTML = `<span><i style="background:#f59e0b"></i>voltage across Q1</span>` + (mode !== 'none' ? `<span><i style="background:#64748b"></i>without snubber</span>` : '') + `<span><i style="background:#ef4444"></i>device rating</span>` + (curs.length ? `<span><i style="background:#a78bfa"></i>cursors</span>` : '');
+  }
+
+  // ---------- main render ----------
+  function render() {
+    const P = params();
+    $('rsv').textContent = fmtR(P.Rs); $('csv').textContent = fmtC(P.Cs);
+    $('csl').innerHTML = mode === 'test' ? 'C<sub>test</sub>' : 'C<sub>s</sub>';
+    $('rsbox').classList.toggle('hide', mode !== 'rc');
+    if (!exMode) {
+      $('lsv').textContent = (+$('ls').value).toFixed(1) + ' nH'; $('cpv').textContent = $('cpar').value + ' pF';
+      $('tfv').textContent = $('tf').value + ' ns'; $('vdcv').textContent = $('vdc').value + ' V';
+      $('ilv').textContent = $('il').value + ' A'; $('fswv').textContent = $('fsw').value + ' kHz';
+    }
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+    document.querySelectorAll('[data-td]').forEach(b => b.classList.toggle('on', b.dataset.td === String(td)));
+    document.querySelectorAll('[data-pre]').forEach(b => b.classList.toggle('on', b.dataset.pre === curPre));
+
+    const Z0 = Math.sqrt(P.Ls / P.Cp), f0 = 1 / (2 * Math.PI * Math.sqrt(P.Ls * P.Cp));
+    const Ceff = mode === 'test' ? P.Cp + P.Cs : mode === 'rc' ? P.Cp + P.Cs : P.Cp;
+    const Tslow = 2 * Math.PI * Math.sqrt(P.Ls * Ceff);
+    let tdiv;
+    if (td === 'auto') { const need = (P.tf + 7 * Tslow) / 9; tdiv = [2, 5, 10, 20, 50, 100, 200].map(x => x * 1e-9).find(x => x >= need) || 200e-9; }
+    else tdiv = +td * 1e-9;
+    const tend = 9 * tdiv;
+    const main = sim(P, mode, tend), ghost = mode !== 'none' ? sim(P, 'none', tend) : null;
+    drawCircuit(P); drawScope(P, main, ghost, tdiv); legend();
+
+    const m = metrics(main), g = ghost ? metrics(ghost) : m;
+    const rat = exMode ? board.rating : rating;
+    const Ploss = mode === 'none' ? 0 : P.Cs * P.Vdc * P.Vdc * P.fsw;
+    const over = m.pk - P.Vdc;
+    const pkTxt = `<span class="${m.pk > rat ? 'warn' : m.pk > 0.85 * rat ? 'warn' : 'good'}">${m.pk.toFixed(0)} V</span>`;
+    const rows = [];
+    rows.push(`<div><span class="k">Peak switch voltage:</span> ${pkTxt} (overshoot ${over.toFixed(0)} V, ${(100 * over / P.Vdc).toFixed(0)} % of V<sub>dc</sub>)</div>`);
+    rows.push(`<div><span class="k">Device rating ${rat} V, margin:</span> ${m.pk > rat ? '<span class="warn">exceeded!</span>' : ((1 - m.pk / rat) * 100).toFixed(0) + ' %'}</div>`);
+    rows.push(`<div><span class="k">Ringing within ±${m.band.toFixed(m.band < 10 ? 1 : 0)} V of V<sub>dc</sub> after:</span> ${m.settled ? fmtT(m.ts) : '> ' + fmtT(tend) + ' (still ringing)'}</div>`);
+    if (!exMode) {
+      rows.push(`<div><span class="k">Measured ring frequency:</span> ${m.fr ? fmtF(m.fr) : '–'}</div>`);
+      rows.push(`<div><span class="k">f<sub>0</sub> = 1/(2π√(L<sub>s</sub>C<sub>p</sub>)):</span> ${fmtF(f0)}</div>`);
+      rows.push(`<div><span class="k">Z<sub>0</sub> = √(L<sub>s</sub>/C<sub>p</sub>):</span> ${Z0.toFixed(2)} Ω &nbsp; I·Z<sub>0</sub> = ${(P.I * Z0).toFixed(0)} V</div>`);
+      rows.push(`<div class="xtra"><span class="k">Rule of thumb:</span> R<sub>s</sub> ≈ Z<sub>0</sub> = ${Z0.toFixed(1)} Ω, C<sub>s</sub> ≈ 3–4 C<sub>p</sub> = ${fmtC(3 * P.Cp)}–${fmtC(4 * P.Cp)}</div>`);
+      rows.push(`<div class="xtra"><span class="k">L di/dt estimate (no C):</span> ${(P.Ls * P.I / P.tf).toFixed(0)} V</div>`);
+    } else if (m.fr && mode !== 'rc') rows.push(`<div class="xtra"><span class="k">Hint:</span> use the cursors on two peaks</div>`);
+    rows.push(`<div><span class="k">Snubber loss C<sub>s</sub>V<sub>dc</sub>²f<sub>sw</sub>:</span> ${mode === 'none' ? '0' : `<b>${fmtP(Ploss)}</b>`} <span class="k">(f<sub>sw</sub> = ${fmtF(P.fsw)})</span></div>`);
+    $('out').innerHTML = rows.join('');
+
+    // explanation
+    let ex = '', bad = false;
+    if (mode === 'none') {
+      ex = `No snubber. When the switch current falls, the diode must take over the load current through L<sub>s</sub>. The energy ½L<sub>s</sub>I² ends up in C<sub>p</sub>, so the overshoot is about I·√(L<sub>s</sub>/C<sub>p</sub>)`;
+      ex += exMode ? '. Measure the ring frequency with the two cursors.' : ` = ${(P.I * Z0).toFixed(0)} V, and it rings at ${fmtF(f0)}.`;
+      bad = m.pk > rat;
+    } else if (mode === 'test') {
+      const r = g.fr && m.fr ? g.fr / m.fr : null;
+      ex = `A test capacitor with no resistor only <b>lowers</b> the ring frequency (here ${g.fr && !exMode ? fmtF(g.fr) : 'f₁'} → ${m.fr && !exMode ? fmtF(m.fr) : 'f₂'}). It does not damp anything.`;
+      ex += ` Because f ∝ 1/√C: (f₁/f₂)² = (C<sub>p</sub> + C<sub>test</sub>)/C<sub>p</sub>, so <b>C<sub>p</sub> = C<sub>test</sub>/((f₁/f₂)² − 1)</b>.`;
+      if (r && !exMode) ex += ` Ratio now ${r.toFixed(2)} → C<sub>p</sub> ≈ ${fmtC(P.Cs / (r * r - 1))}.`;
+    } else {
+      const ratio = P.Rs / Z0;
+      if (!exMode) {
+        if (ratio < 0.4) ex = `R<sub>s</sub> is much smaller than Z<sub>0</sub> = ${Z0.toFixed(1)} Ω: the snubber behaves like a plain capacitor. The ringing just moves to a lower frequency.`;
+        else if (ratio > 2.5) ex = `R<sub>s</sub> is much larger than Z<sub>0</sub> = ${Z0.toFixed(1)} Ω: little current flows into C<sub>s</sub>, so the snubber is almost disconnected.`;
+        else ex = `R<sub>s</sub> is close to Z<sub>0</sub> = ${Z0.toFixed(1)} Ω: the resonance is well damped. A larger C<sub>s</sub> damps better and slows dv/dt, but costs C<sub>s</sub>V²f<sub>sw</sub>.`;
+        if (P.Cs < 1.5 * P.Cp) ex += ` C<sub>s</sub> is under 1.5·C<sub>p</sub>: the resistor cannot fully separate C<sub>s</sub> from C<sub>p</sub>, so damping is weak.`;
+      } else ex = `Your RC snubber on board #${board.n}. Watch the peak, the ringing and the loss, then press <b>Check my design</b>.`;
+      ex += ` Loss does not depend on R<sub>s</sub>: each cycle ½C<sub>s</sub>V² is burnt charging C<sub>s</sub> and ½C<sub>s</sub>V² discharging it at turn-on.`;
+      if (Ploss > 0.02 * P.Vdc * P.I) { ex += ` <b>Careful: ${fmtP(Ploss)} is ${(100 * Ploss / (P.Vdc * P.I)).toFixed(1)} % of V<sub>dc</sub>·I.</b>`; bad = true; }
+    }
+    $('explain').innerHTML = ex; $('explain').classList.toggle('bad', bad);
+    if (exMode) $('bres').innerHTML = checked ? checkHTML() : '';
+  }
+
+  // ---------- exercise mode ----------
+  function enterBoard(n) {
+    n = Math.max(1, Math.min(99, Math.round(n) || 1));
+    board = makeBoard(n); exMode = true; checked = false; curs = []; mode = 'none'; td = 'auto';
+    $('bnum').value = n;
+    $('board').classList.remove('hide'); $('circ').classList.add('hide'); $('mystery').classList.add('hide'); $('free').classList.remove('hide');
+    $('btitle').textContent = `Mystery board #${n}`;
+    $('bspec').innerHTML = `Like your hardware project at 48 V input: 6 A switched, f<sub>sw</sub> = 100 kHz, 100 V MOSFET, two-layer PCB. L<sub>s</sub> and C<sub>p</sub> are hidden.<br>
+      <b>Steps:</b> (1) Nothing across the switch: zoom to 5 or 10 ns/div, put cursor A on a peak and B a few peaks later; f₁ = (number of periods)/Δt. (2) Test capacitor: pick one and measure f₂. (3) Work out C<sub>p</sub>, L<sub>s</sub>, Z<sub>0</sub>. (4) RC snubber: choose E12 values. <br>
+      <b>Spec:</b> peak ≤ ${board.spk} V · ringing within ±2 V of 48 V after ${board.sset * 1e9} ns · snubber loss ≤ ${board.sloss} W.`;
+    $('rs').value = nearest(RS, 10); $('cs').value = nearest(CS, 1e-9);
+    render();
+  }
+  function leaveBoard() { exMode = false; board = null; checked = false; curs = []; $('board').classList.add('hide'); $('circ').classList.remove('hide'); $('mystery').classList.remove('hide'); $('free').classList.add('hide'); render(); }
+  function checkHTML() {
+    const P = params();
+    if (mode !== 'rc') return `<p class="warn">Select “RC snubber” first, then check.</p>`;
+    const s = sim(P, 'rc', 300e-9), m = metrics(s);
+    const loss = P.Cs * P.Vdc ** 2 * P.fsw;
+    const okP = m.pk <= board.spk, okS = m.settled && m.ts <= board.sset, okL = loss <= board.sloss;
+    const Z0 = Math.sqrt(board.Ls / board.Cp);
+    const ecp = +$('ecp').value * 1e-12, els = +$('els').value * 1e-9;
+    const err = (e, t) => e > 0 ? `${(100 * (e - t) / t >= 0 ? '+' : '')}${(100 * (e - t) / t).toFixed(0)} %` : '–';
+    const tick = b => b ? '<span class="good">✓</span>' : '<span class="warn">✗</span>';
+    return `<table>
+      <tr><th></th><th>your design</th><th>spec</th><th></th></tr>
+      <tr><td>Peak</td><td>${m.pk.toFixed(1)} V</td><td>≤ ${board.spk} V</td><td>${tick(okP)}</td></tr>
+      <tr><td>Ringing settles</td><td>${m.settled ? fmtT(m.ts) : '> 300 ns'}</td><td>≤ ${board.sset * 1e9} ns</td><td>${tick(okS)}</td></tr>
+      <tr><td>Snubber loss</td><td>${fmtP(loss)}</td><td>≤ ${board.sloss} W</td><td>${tick(okL)}</td></tr>
+      <tr><th>Hidden values</th><th>true</th><th>your estimate</th><th>error</th></tr>
+      <tr><td>C<sub>p</sub></td><td>${fmtC(board.Cp)}</td><td>${ecp ? fmtC(ecp) : '–'}</td><td>${err(ecp, board.Cp)}</td></tr>
+      <tr><td>L<sub>s</sub></td><td>${(board.Ls * 1e9).toFixed(1)} nH</td><td>${els ? (els * 1e9).toFixed(1) + ' nH' : '–'}</td><td>${err(els, board.Ls)}</td></tr>
+      <tr><td>Z<sub>0</sub></td><td>${Z0.toFixed(2)} Ω</td><td colspan="2">${okP && okS && okL ? '<span class="good">Design passes. Write it on the worksheet.</span>' : 'Adjust R<sub>s</sub>/C<sub>s</sub> and check again.'}</td></tr>
+    </table>`;
+  }
+
+  // ---------- events ----------
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; curs = []; render(); });
+  document.querySelectorAll('[data-td]').forEach(b => b.onclick = () => { td = b.dataset.td === 'auto' ? 'auto' : +b.dataset.td; td = String(td); curs = []; render(); });
+  document.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { preset(b.dataset.pre); curs = []; render(); });
+  ['rs', 'cs', 'ls', 'cpar', 'tf', 'vdc', 'il', 'fsw'].forEach(k => $(k).addEventListener('input', () => { if (['ls', 'cpar', 'tf', 'vdc', 'il', 'fsw'].includes(k)) curPre = ''; if (exMode) checked = false; render(); }));
+  $('clr').onclick = () => { curs = []; render(); };
+  $('mystery').onclick = () => enterBoard(+$('bnum').value || 1);
+  $('free').onclick = leaveBoard;
+  $('bgo').onclick = () => enterBoard(+$('bnum').value);
+  $('bcheck').onclick = () => { checked = true; render(); };
+
+  // ---------- quiz ----------
+  const QZ = [
+    ['Preset “400 V, 20 A leg”, nothing across the switch. Double L<sub>s</sub> from 50 to 100 nH. What happens to the peak and to the ring frequency?',
+     'The ring frequency drops by √2 (f ∝ 1/√L) and the overshoot rises by up to √2 (ΔV ≈ I·√(L<sub>s</sub>/C<sub>p</sub>)). With 100 nH the 650 V device is in serious trouble. Layout comes first: every cm of loop adds roughly 5–10 nH.'],
+    ['Keep the 400 V preset (t<sub>f</sub> = 10 ns). Slow the switch to 40 ns, then speed it up to 3 ns. Why does the peak change so much?',
+     'The diode current has to rise from 0 to I in about t<sub>f</sub>, so the inductive kick is about L<sub>s</sub>·I/t<sub>f</sub>. Slow switching hides the problem (but costs switching loss); fast devices such as SiC and GaN expose it.'],
+    ['RC snubber with C<sub>s</sub> ≈ 4·C<sub>p</sub>. Sweep R<sub>s</sub> from the smallest to the largest value. Where is the ringing shortest?',
+     'Near R<sub>s</sub> ≈ Z<sub>0</sub> = √(L<sub>s</sub>/C<sub>p</sub>). Much smaller: C<sub>s</sub> acts like a plain capacitor and the circuit rings at a lower frequency. Much larger: almost no current goes into C<sub>s</sub>, so the snubber is effectively disconnected.'],
+    ['Compare the snubber loss in the 400 V preset with the 48 V hardware-project preset, both with C<sub>s</sub> = 680 pF at 100 kHz. Why does R<sub>s</sub> not appear in the formula?',
+     'P = C<sub>s</sub>V<sub>dc</sub>²f<sub>sw</sub>: 10.9 W at 400 V, 0.16 W at 48 V. Charging a capacitor from a voltage source through any resistor loses ½CV² in the resistor; the same energy is lost again when C<sub>s</sub> discharges at turn-on (through R<sub>s</sub> and the switch). R only sets how fast it happens. At high voltage an RC snubber gets expensive, so you fix the layout or use an RCD or capacitor-only snubber.'],
+    ['Test capacitor mode. Which test capacitor exactly halves the ring frequency? Use that to explain C<sub>p</sub> = C<sub>test</sub>/((f₁/f₂)² − 1).',
+     'f ∝ 1/√C, so halving f needs 4× the capacitance: C<sub>p</sub> + C<sub>test</sub> = 4C<sub>p</sub>, i.e. C<sub>test</sub> = 3C<sub>p</sub>. In general (f₁/f₂)² = (C<sub>p</sub> + C<sub>test</sub>)/C<sub>p</sub>. Once C<sub>p</sub> is known, L<sub>s</sub> = 1/((2πf₁)²C<sub>p</sub>). Any test capacitor works; one that drops f by 1.5–2× gives the best accuracy.'],
+    ['Why not just fit a very large snubber capacitor, say 20× C<sub>p</sub>?',
+     'Loss grows with C<sub>s</sub> (C<sub>s</sub>V²f<sub>sw</sub>), and at every turn-on the switch has to discharge C<sub>s</sub> through R<sub>s</sub>: a current spike of up to V<sub>dc</sub>/R<sub>s</sub> and extra turn-on loss. Beyond about 3–4·C<sub>p</sub> the damping hardly improves.'],
+  ];
+  let qi = 0;
+  function showQ() { $('qn').textContent = `(${qi + 1}/${QZ.length})`; $('qq').innerHTML = QZ[qi][0]; $('qa').innerHTML = '<span class="ans">Answer: </span>' + QZ[qi][1]; $('qa').style.display = 'none'; }
+  $('qshow').onclick = () => $('qa').style.display = 'block';
+  $('qnext').onclick = () => { qi = (qi + 1) % QZ.length; showQ(); };
+  showQ();
+
+  if (q.has('board')) enterBoard(num('board', 1)); else { $('bnum').value = 1; render(); }
+  let rw = 0; addEventListener('resize', () => { const w = $('sp').clientWidth; if (Math.abs(w - rw) > 30) { rw = w; render(); } });
+  window.__snub = { makeBoard, sim, metrics, RS, CS, nearest };
+})();
+</script>
+</body>
+</html>

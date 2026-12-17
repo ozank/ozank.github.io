@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RCD Clamp Explorer</title>
+<link href="https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2937; --muted:#6b7280; --grid:#e5e7eb; --panel:#f8fafc;
+    --vds:#d97706; --clamp:#2563eb; --loss:#dc2626; --ok:#047857; --blue:#2563eb; --sat:#dc2626;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:6px 14px 10px}
+  header h1{font-family:'Yanone Kaffeesatz',sans-serif;font-weight:400;font-size:30px;margin:2px 0 0}
+  header p{margin:0 0 4px;color:var(--muted)}
+  body.embed header, body.embed .quiz{display:none}
+  svg{width:100%;height:auto;display:block;user-select:none}
+  svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .vis{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:flex-start}
+  #wbox{flex:1.2 1 390px;min-width:0}
+  #tbox{flex:1 1 340px;min-width:0}
+  .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:12px;color:var(--muted);margin:0 0 4px}
+  .legend i{display:inline-block;width:14px;height:3px;margin-right:4px;vertical-align:3px;border-radius:2px}
+  .controls{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:4px}
+  .slider{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0}
+  .slider label{white-space:nowrap;font-weight:600;min-width:130px}
+  .slider input{flex:1;min-width:0;accent-color:#374151}
+  .buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .buttons .lbl{font-size:12px;color:var(--muted);margin-right:-2px}
+  .sep{width:1px;height:22px;background:var(--grid);margin:0 4px}
+  button{font:inherit;font-size:13px;padding:4px 11px;border:1px solid #d1d5db;border-radius:6px;
+    background:#fff;color:var(--fg);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:hover{background:#f3f4f6}
+  button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  input[type=range]{height:28px;touch-action:pan-y}
+  details.circ{flex:1 1 100%}
+  details.circ summary{cursor:pointer;color:var(--muted);font-size:13px;margin:2px 0}
+  .explain{margin-top:6px;padding:6px 11px;border-radius:8px;border:1px solid #bfdbfe;background:#eff6ff;min-height:3.2em}
+  .explain.bad{border-color:#fecaca;background:#fef2f2}
+  .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px;
+    margin-top:6px;background:var(--panel);padding:7px 11px;border-radius:8px;border:1px solid var(--grid)}
+  .readout .k{color:var(--muted)}
+  .warn{color:var(--sat);font-weight:700}
+  .good{color:var(--ok);font-weight:700}
+  .quiz{margin-top:10px;background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:7px 11px}
+  .quiz h3{margin:0 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .quiz .q{font-weight:600}
+  .quiz .a{margin-top:6px;display:none;border-left:3px solid var(--ok);padding:2px 0 2px 10px}
+  .quiz .a .ans{color:var(--ok);font-weight:600}
+  .quiz .row{display:flex;gap:6px;margin-top:6px}
+  .nav{font-size:13px;margin:0 0 2px;color:var(--muted)}
+  .nav a{color:var(--blue);text-decoration:none;margin-right:10px}
+  .nav b{margin-right:10px;color:var(--fg)}
+  body.embed .wrap{padding:0 6px 4px}
+  body.embed #wp{max-height:235px} body.embed #tp{max-height:235px}
+  body.embed .legend{margin:0;font-size:11px}
+  body.embed .controls{gap:3px 12px;margin-top:0}
+  body.embed .buttons{gap:4px}
+  body.embed button{font-size:12px;padding:2px 8px}
+  body.embed .slider input{height:22px}
+  body.embed .slider label{font-size:13px;min-width:110px}
+  body.embed .explain{font-size:12.5px;padding:3px 9px;margin-top:3px;min-height:0}
+  body.embed .readout{font-size:12px;margin-top:3px;padding:3px 9px;gap:0 10px;grid-template-columns:repeat(3,1fr)}
+  body.embed .xtra{display:none}
+  @media (max-height:500px){header{display:none}}
+  @media (max-width:640px){
+    .wrap{padding:4px 8px 12px}
+    header h1{font-size:26px}
+    .controls{gap:10px;margin-top:8px}
+    .slider{flex:1 1 100%}
+    .slider label{min-width:130px;font-size:15px}
+    input[type=range]{height:36px}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:26px;height:26px}
+    .buttons{width:100%}
+    .buttons button{flex:1;min-height:42px;font-size:15px;padding:6px 4px}
+    .buttons .lbl{width:100%}
+    .sep{display:none}
+    .readout{grid-template-columns:1fr;font-size:13px}
+    body.embed .readout{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>RCD Clamp Explorer</h1>
+    <div class="nav"><a href="snubber_explorer.html">← RC snubber</a><b>RCD clamp (flyback)</b></div>
+    <p>Flyback primary with an RCD clamp. At turn-off the leakage inductance L<sub>lk</sub> keeps carrying I<sub>pk</sub>; the drain rises until D<sub>sn</sub> conducts into C<sub>sn</sub>, and R<sub>sn</sub> burns the energy. Steady-state energy balance (AN-4147 method); the drain waveform is a sketch, not a circuit simulation.</p>
+  </header>
+
+  <div class="vis">
+    <div id="wbox"><svg id="wp" viewBox="0 0 430 290" role="img" aria-label="Drain voltage over one switching period"></svg>
+      <div class="legend" id="leg1"></div></div>
+    <div id="tbox"><svg id="tp" viewBox="0 0 380 290" role="img" aria-label="Clamp loss and drain voltage versus clamp voltage"></svg>
+      <div class="legend" id="leg2"></div></div>
+  </div>
+
+  <div class="controls">
+    <div class="slider"><label for="r">R<sub>sn</sub> = <span id="rv"></span></label><input id="r" type="range" min="0" step="1"></div>
+    <div class="slider"><label for="c">C<sub>sn</sub> = <span id="cv"></span></label><input id="c" type="range" min="0" step="1"></div>
+    <div class="slider"><label for="llk">L<sub>lk</sub> = <span id="llkv"></span></label><input id="llk" type="range" min="-1" max="1.7" step="0.01"></div>
+    <div class="slider"><label for="vin">V<sub>in</sub> = <span id="vinv"></span></label><input id="vin" type="range" min="20" max="400" step="1"></div>
+    <div class="buttons">
+      <span class="lbl">MOSFET:</span><button data-rat="100">100 V</button><button data-rat="150">150 V</button><button data-rat="600">600 V</button><button data-rat="650">650 V</button><button data-rat="800">800 V</button>
+      <span class="sep"></span><button id="dsg">Design for V<sub>sn</sub> = 2·V<sub>ro</sub></button><span class="sep"></span><span class="lbl">Preset:</span><button data-pre="48">48 V project flyback</button><button data-pre="230">230 V AC off-line</button>
+    </div>
+    <details class="circ">
+      <summary>Converter values (reflected voltage, peak current, frequency)</summary>
+      <div class="controls">
+        <div class="slider"><label for="vro">V<sub>ro</sub> = n·V<sub>o</sub> = <span id="vrov"></span></label><input id="vro" type="range" min="10" max="200" step="1"></div>
+        <div class="slider"><label for="ipk">I<sub>pk</sub> = <span id="ipkv"></span></label><input id="ipk" type="range" min="0.2" max="8" step="0.1"></div>
+        <div class="slider"><label for="fs">f<sub>sw</sub> = <span id="fsv"></span></label><input id="fs" type="range" min="20" max="200" step="1"></div>
+      </div>
+    </details>
+  </div>
+
+  <div class="explain" id="explain"></div>
+  <div class="readout" id="out"></div>
+
+  <div class="quiz">
+    <h3>Check yourself <span id="qn"></span></h3>
+    <div class="q" id="qq"></div>
+    <div class="a" id="qa"></div>
+    <div class="row buttons"><button id="qshow">Show answer</button><button id="qnext">Next ▶</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  if (q.has('embed')) document.body.classList.add('embed');
+  const num = (k, d) => q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : d;
+  const E12 = [1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
+  const series = (lo, hi) => { const a = []; for (let d = lo; d <= hi * 1.001; d *= 10) E12.forEach(m => { const x = +(m * d).toPrecision(3); if (x >= lo * 0.999 && x <= hi * 1.001) a.push(x); }); return a; };
+  const RR = series(1e3, 1e6), CC = series(100e-12, 100e-9);
+  const nearest = (arr, x) => arr.reduce((b, v, i) => Math.abs(Math.log(v / x)) < Math.abs(Math.log(arr[b] / x)) ? i : b, 0);
+  $('r').max = RR.length - 1; $('c').max = CC.length - 1;
+  const fmtR = r => r >= 1e6 ? (r / 1e6).toPrecision(2) + ' MΩ' : (+(r / 1e3).toPrecision(3)) + ' kΩ';
+  const fmtC = c => c >= 1e-9 ? (+(c * 1e9).toPrecision(3)) + ' nF' : (+(c * 1e12).toPrecision(3)) + ' pF';
+  const fmtP = p => p >= 1 ? p.toFixed(2) + ' W' : (p * 1e3).toFixed(0) + ' mW';
+  let rating = 650, pre = '48';
+  const setL = uH => { $('llk').value = Math.log10(uH); };
+  function reset(which) { pre = which;
+    if (which === '230') { $('vin').value = 325; $('vro').value = 100; setL(10); $('ipk').value = 1.5; $('fs').value = 65; $('r').value = nearest(RR, 27e3); $('c').value = nearest(CC, 5.6e-9); rating = 650; }
+    else { $('vin').value = 48; $('vro').value = 36; setL(0.5); $('ipk').value = 5; $('fs').value = 100; $('r').value = nearest(RR, 3.9e3); $('c').value = nearest(CC, 27e-9); rating = 150; } }
+  reset(q.get('preset') === '230' ? '230' : '48');
+  ['vin', 'vro', 'ipk', 'fs'].forEach(k => { if (q.has(k)) $(k).value = num(k, +$(k).value); });
+  if (q.has('llk')) setL(num('llk', 0.5));
+  if (q.has('R')) $('r').value = nearest(RR, num('R', 27) * 1e3);
+  if (q.has('C')) $('c').value = nearest(CC, num('C', 5.6) * 1e-9);
+  if (q.has('rating')) rating = num('rating', 650);
+
+  function P() { return { Vin: +$('vin').value, Vro: +$('vro').value, Llk: Math.pow(10, +$('llk').value) * 1e-6, Ipk: +$('ipk').value, fs: +$('fs').value * 1e3, R: RR[+$('r').value], C: CC[+$('c').value] }; }
+  // steady state: Vsn²/R = ½·Llk·Ipk²·fs · Vsn/(Vsn − Vro)
+  function solve(p) {
+    const k = 0.5 * p.Llk * p.Ipk ** 2 * p.fs;
+    const Vsn = (p.Vro + Math.sqrt(p.Vro ** 2 + 4 * k * p.R)) / 2;
+    const Pc = Vsn ** 2 / p.R, ts = p.Llk * p.Ipk / (Vsn - p.Vro), dV = Vsn / (p.R * p.C * p.fs);
+    const D = p.Vro / (p.Vin + p.Vro);
+    return { k, Vsn, Pc, ts, dV, D, Vpk: p.Vin + Vsn + Math.min(dV, Vsn) / 2 };
+  }
+  const NS = 'http://www.w3.org/2000/svg';
+  function mk(svg) { const sc = innerWidth < 640 ? 1.25 : 1; return (tag, at, txt) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, k === 'font-size' && typeof at[k] === 'number' ? at[k] * sc : at[k]); if (txt != null) e.innerHTML = txt; svg.appendChild(e); return e; }; }
+  
+  function drawWave(p, s) {
+    const svg = $('wp'); svg.innerHTML = ''; const e = mk(svg);
+    const X0 = 48, X1 = 418, Y0 = 14, Y1 = 246, T = 1 / p.fs, tw = 1.25 * T;
+    const vtop = Math.max(rating * 1.08, s.Vpk * 1.08), xs = t => X0 + t / tw * (X1 - X0);
+    const st = vtop > 400 ? 50 : vtop > 100 ? 10 : 5, Ymax = 4 * Math.ceil(vtop / 4 / st) * st, Y = v => Y1 - v / Ymax * (Y1 - Y0);
+    for (let j = 0; j <= 4; j++) { const v = Ymax * j / 4; e('line', { x1: X0, y1: Y(v), x2: X1, y2: Y(v), stroke: '#e5e7eb' }); e('text', { x: X0 - 5, y: Y(v) + 4, 'font-size': 10, fill: '#6b7280', 'text-anchor': 'end' }, v.toFixed(0)); }
+    e('line', { x1: X0, y1: Y0, x2: X0, y2: Y1, stroke: '#9ca3af' });
+    e('text', { x: 12, y: (Y0 + Y1) / 2, 'font-size': 11, fill: '#6b7280', transform: `rotate(-90 12 ${(Y0 + Y1) / 2})`, 'text-anchor': 'middle' }, 'v<tspan font-size="8" dy="2">DS</tspan> (V)');
+    // rating
+    e('line', { x1: X0, y1: Y(rating), x2: X1, y2: Y(rating), stroke: '#ef4444', 'stroke-dasharray': '6 4' });
+    e('text', { x: X1, y: Y(rating) - 4, 'font-size': 10, fill: '#dc2626', 'text-anchor': 'end' }, `MOSFET rating ${rating} V`);
+    // levels
+    const lev = (v, txt, col) => { e('line', { x1: X0, y1: Y(v), x2: X1, y2: Y(v), stroke: col, 'stroke-dasharray': '2 3', 'stroke-width': 1 }); e('text', { x: X0 + 3, y: Y(v) - 3, 'font-size': 10, fill: col }, txt); };
+    lev(p.Vin, 'V<tspan font-size="8" dy="2">in</tspan>', '#64748b');
+    lev(p.Vin + p.Vro, 'V<tspan font-size="8" dy="2">in</tspan><tspan dy="-2">+V</tspan><tspan font-size="8" dy="2">ro</tspan>', '#0f766e');
+    // waveform: two periods partially
+    const ton = s.D * T, ts = Math.min(Math.max(s.ts, 0.03 * T), (1 - s.D) * T * 0.9), dV = Math.min(s.dV, s.Vsn);
+    const vcPk = s.Vsn + dV / 2, vcMin = s.Vsn - dV / 2;
+    const tau = p.R * p.C;
+    let d = '', dc = '';
+    const pts = [];
+    for (let i = 0; i <= 900; i++) {
+      const t = i / 900 * tw, tm = t % T;
+      let v;
+      // clamp cap voltage: rises during ts after turn-off, decays otherwise
+      const since = tm >= ton ? tm - ton : tm + T - ton;
+      let vc;
+      vc = since <= ts ? vcMin + dV * since / ts : Math.max(vcMin, vcPk * Math.exp(-(since - ts) / tau));
+      if (tm < ton) v = 0;
+      else if (tm - ton <= ts) v = p.Vin + vc;
+      else { const tt = tm - ton - ts, fr = 12 / T; v = p.Vin + p.Vro + (vc - p.Vro) * 0.35 * Math.exp(-tt * fr * 0.9) * Math.cos(2 * Math.PI * fr * tt); }
+      pts.push([xs(t), Y(v)]);
+      dc += (i ? ' L' : 'M') + xs(t).toFixed(1) + ' ' + Y(p.Vin + vc).toFixed(1);
+    }
+    e('path', { d: dc, fill: 'none', stroke: '#2563eb', 'stroke-width': 1.4, 'stroke-dasharray': '5 3' });
+    e('path', { d: 'M' + pts.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L'), fill: 'none', stroke: '#d97706', 'stroke-width': 2.2, 'stroke-linejoin': 'round' });
+    // annotations
+    const xa = xs(ton);
+    e('text', { x: xs(ton / 2), y: Y(0) - 6, 'font-size': 10, fill: '#6b7280', 'text-anchor': 'middle' }, 'ON');
+    e('line', { x1: xa, y1: Y(p.Vin + vcPk) - 14, x2: xa + Math.max(6, xs(ts) - X0), y2: Y(p.Vin + vcPk) - 14, stroke: '#7c3aed', 'stroke-width': 1.5 });
+    e('text', { x: xa + Math.max(6, xs(ts) - X0) + 4, y: Y(p.Vin + vcPk) - 10, 'font-size': 10.5, fill: '#7c3aed' }, `t<tspan font-size="8" dy="2">s</tspan><tspan dy="-2"> = ${(s.ts * 1e9).toFixed(0)} ns (D</tspan><tspan font-size="8" dy="2">sn</tspan><tspan dy="-2"> conducts)</tspan>`);
+    for (let i = 0; i <= 5; i++) { const t = i * tw / 5; e('text', { x: xs(t), y: Y1 + 14, 'font-size': 10, fill: '#6b7280', 'text-anchor': 'middle' }, (t * 1e6).toFixed(1)); }
+    e('text', { x: (X0 + X1) / 2, y: Y1 + 28, 'font-size': 11, fill: '#374151', 'text-anchor': 'middle' }, 'time (µs) · spike widened to at least 3 % of the period so you can see it');
+    $('leg1').innerHTML = '<span><i style="background:#d97706"></i>drain voltage (sketch)</span><span><i style="background:#2563eb"></i>V<sub>in</sub> + clamp capacitor</span><span><i style="background:#ef4444"></i>rating</span>';
+  }
+
+  function drawTrade(p, s) {
+    const svg = $('tp'); svg.innerHTML = ''; const e = mk(svg);
+    const X0 = 50, X1 = 335, Y0 = 14, Y1 = 236;
+    const xmin = 1.05, xmax = 4;
+    const Pf = x => s.k * x / (x - 1);                 // x = Vsn/Vro
+    const Pmax = Math.max(Pf(1.2), s.Pc) * 1.1, step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20].find(v => v * 5 >= Pmax) || 50, Ptop = step * 5;
+    const xs = x => X0 + (x - xmin) / (xmax - xmin) * (X1 - X0), ys = P => Y1 - Math.min(P, Ptop) / Ptop * (Y1 - Y0);
+    // forbidden zone: Vin + Vsn > 0.9 rating
+    const xlim = (0.9 * rating - p.Vin) / p.Vro;
+    if (xlim < xmax) e('rect', { x: Math.max(X0, xs(Math.max(xlim, xmin))), y: Y0, width: X1 - Math.max(X0, xs(Math.max(xlim, xmin))), height: Y1 - Y0, fill: '#fee2e2' });
+    if (xlim > xmin && xlim < xmax) e('text', { x: xs(xlim) + 4, y: Y0 + 12, 'font-size': 10, fill: '#b91c1c' }, `V<tspan font-size="8" dy="2">in</tspan><tspan dy="-2">+V</tspan><tspan font-size="8" dy="2">sn</tspan><tspan dy="-2"> &gt; 90 % of ${rating} V</tspan>`);
+    for (let j = 0; j <= 5; j++) { const P = step * j; e('line', { x1: X0, y1: ys(P), x2: X1, y2: ys(P), stroke: '#e5e7eb' }); e('text', { x: X0 - 5, y: ys(P) + 4, 'font-size': 10, fill: '#6b7280', 'text-anchor': 'end' }, +P.toFixed(1)); }
+    for (const x of [1, 1.5, 2, 2.5, 3, 3.5, 4]) if (x >= xmin) { e('line', { x1: xs(x), y1: Y1, x2: xs(x), y2: Y1 + 4, stroke: '#9ca3af' }); e('text', { x: xs(x), y: Y1 + 15, 'font-size': 10, fill: '#6b7280', 'text-anchor': 'middle' }, x + '×'); }
+    e('line', { x1: X0, y1: Y1, x2: X1, y2: Y1, stroke: '#9ca3af' }); e('line', { x1: X0, y1: Y0, x2: X0, y2: Y1, stroke: '#9ca3af' });
+    e('text', { x: (X0 + X1) / 2, y: Y1 + 30, 'font-size': 11, fill: '#374151', 'text-anchor': 'middle' }, 'clamp voltage V<tspan font-size="8" dy="2">sn</tspan><tspan dy="-2"> / V</tspan><tspan font-size="8" dy="2">ro</tspan>');
+    e('text', { x: 12, y: (Y0 + Y1) / 2, 'font-size': 11, fill: '#6b7280', transform: `rotate(-90 12 ${(Y0 + Y1) / 2})`, 'text-anchor': 'middle' }, 'clamp loss (W)');
+    // leakage-only line
+    e('line', { x1: X0, y1: ys(s.k), x2: X1, y2: ys(s.k), stroke: '#0f766e', 'stroke-dasharray': '4 3' });
+    e('text', { x: X1 + 3, y: ys(s.k) + 4, 'font-size': 10, fill: '#0f766e' }, '½L<tspan font-size="8" dy="2">lk</tspan><tspan dy="-2">I²f</tspan>');
+    let d = ''; for (let i = 0; i <= 200; i++) { const x = xmin + (xmax - xmin) * i / 200; d += (i ? ' L' : 'M') + xs(x).toFixed(1) + ' ' + ys(Pf(x)).toFixed(1); }
+    e('path', { d, fill: 'none', stroke: '#dc2626', 'stroke-width': 2.2 });
+    const x = s.Vsn / p.Vro;
+    if (x <= xmax) { e('circle', { cx: xs(x), cy: ys(s.Pc), r: 6, fill: '#111827' }); e('text', { x: xs(x) + 8, y: ys(s.Pc) - 8, 'font-size': 11, fill: '#111827', 'font-weight': 700 }, `${fmtP(s.Pc)}`); }
+    else e('text', { x: X1 - 4, y: Y1 - 8, 'font-size': 11, fill: '#111827', 'text-anchor': 'end', 'font-weight': 700 }, `design at ${x.toFixed(1)}× → off scale`);
+    $('leg2').innerHTML = '<span><i style="background:#dc2626"></i>clamp loss</span><span><i style="background:#0f766e"></i>leakage energy only</span><span><i style="background:#111827"></i>your R<sub>sn</sub></span>';
+  }
+
+  function render() {
+    const p = P(), s = solve(p);
+    $('rv').textContent = fmtR(p.R); $('cv').textContent = fmtC(p.C);
+    { const l = Math.pow(10, +$('llk').value); $('llkv').textContent = (l < 1 ? l.toFixed(2) : l < 10 ? l.toFixed(1) : l.toFixed(0)) + ' µH'; } $('vinv').textContent = p.Vin + ' V';
+    $('vrov').textContent = p.Vro + ' V'; $('ipkv').textContent = p.Ipk.toFixed(1) + ' A'; $('fsv').textContent = $('fs').value + ' kHz';
+    document.querySelectorAll('[data-rat]').forEach(b => b.classList.toggle('on', +b.dataset.rat === rating));
+    document.querySelectorAll('[data-pre]').forEach(b => b.classList.toggle('on', b.dataset.pre === pre));
+    drawWave(p, s); drawTrade(p, s);
+    const marg = 1 - s.Vpk / rating, rip = s.dV / s.Vsn;
+    const R2 = (2 * p.Vro) ** 2 / (s.k * 2), C10 = 1 / (0.1 * R2 * p.fs);
+    const rows = [
+      `<div><span class="k">Clamp voltage V<sub>sn</sub>:</span> <b>${s.Vsn.toFixed(0)} V</b> (${(s.Vsn / p.Vro).toFixed(2)} × V<sub>ro</sub>)</div>`,
+      `<div><span class="k">Peak drain voltage V<sub>in</sub> + V<sub>sn</sub> + ΔV/2:</span> <span class="${marg < 0 ? 'warn' : marg < 0.1 ? 'warn' : 'good'}">${s.Vpk.toFixed(0)} V</span> (margin ${(marg * 100).toFixed(0)} %)</div>`,
+      `<div><span class="k">Clamp loss V<sub>sn</sub>²/R<sub>sn</sub>:</span> <b>${fmtP(s.Pc)}</b> → resistor rating ≥ ${(Math.ceil(s.Pc * 2 * 4) / 4).toFixed(2)} W</div>`,
+      `<div><span class="k">Leakage energy only, ½L<sub>lk</sub>I<sub>pk</sub>²f<sub>sw</sub>:</span> ${fmtP(s.k)} &nbsp; extra from L<sub>m</sub>: ${fmtP(s.Pc - s.k)}</div>`,
+      `<div><span class="k">Clamp diode conducts for t<sub>s</sub> = L<sub>lk</sub>I<sub>pk</sub>/(V<sub>sn</sub> − V<sub>ro</sub>):</span> ${(s.ts * 1e9).toFixed(0)} ns</div>`,
+      `<div><span class="k">Ripple on C<sub>sn</sub>, ΔV = V<sub>sn</sub>/(R<sub>sn</sub>C<sub>sn</sub>f<sub>sw</sub>):</span> <span class="${rip > 0.25 ? 'warn' : ''}">${s.dV.toFixed(0)} V (${(rip * 100).toFixed(0)} %)</span></div>`,
+      `<div class="xtra"><span class="k">For V<sub>sn</sub> = 2V<sub>ro</sub>:</span> R<sub>sn</sub> = ${fmtR(R2)}, C<sub>sn</sub> (10 % ripple) = ${fmtC(C10)}</div>`,
+      `<div class="xtra"><span class="k">Duty cycle (at the CCM/DCM boundary) D = V<sub>ro</sub>/(V<sub>in</sub>+V<sub>ro</sub>):</span> ${s.D.toFixed(2)}</div>`,
+    ];
+    $('out').innerHTML = rows.join('');
+    let ex, bad = false; const x = s.Vsn / p.Vro;
+    if (x < 1.4) { ex = `V<sub>sn</sub> is only ${x.toFixed(2)} × V<sub>ro</sub>. The leakage current decays slowly (only V<sub>sn</sub> − V<sub>ro</sub> = ${(s.Vsn - p.Vro).toFixed(0)} V across L<sub>lk</sub>), so the clamp also swallows magnetizing energy meant for the output: loss is ${(s.Pc / s.k).toFixed(1)} × the leakage energy.`; bad = true; }
+    else if (marg < 0.1) { ex = `The drain peak of ${s.Vpk.toFixed(0)} V leaves under 10 % margin on a ${rating} V MOSFET. Lower R<sub>sn</sub> (more loss), reduce L<sub>lk</sub>, or use a higher-voltage device.`; bad = true; }
+    else ex = `Clamp at ${x.toFixed(2)} × V<sub>ro</sub>. Loss = ½L<sub>lk</sub>I<sub>pk</sub>²f<sub>sw</sub> · V<sub>sn</sub>/(V<sub>sn</sub> − V<sub>ro</sub>) = ${fmtP(s.Pc)}. A common starting point is V<sub>sn</sub> ≈ 2–2.5 × V<sub>ro</sub>: loss about 2 × the leakage energy, drain voltage still reasonable.`;
+    if (rip > 0.25) { ex += ` <b>C<sub>sn</sub> is too small:</b> the clamp capacitor discharges a lot between pulses (ripple ${(rip * 100).toFixed(0)} %), so the clamp no longer holds a steady voltage.`; bad = true; }
+    $('explain').innerHTML = ex; $('explain').classList.toggle('bad', bad);
+  }
+
+  ['r', 'c', 'llk', 'vin', 'vro', 'ipk', 'fs'].forEach(k => $(k).addEventListener('input', () => { if (!['r', 'c'].includes(k)) pre = ''; render(); }));
+  document.querySelectorAll('[data-rat]').forEach(b => b.onclick = () => { rating = +b.dataset.rat; render(); });
+  document.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { reset(b.dataset.pre); render(); });
+  $('dsg').onclick = () => { const p = P(), s = solve(p); const R2 = (2 * p.Vro) ** 2 / (s.k * 2); $('r').value = nearest(RR, R2); $('c').value = nearest(CC, 1 / (0.1 * RR[+$('r').value] * p.fs)); render(); };
+
+  const QZ = [
+    ['Lower R<sub>sn</sub> until V<sub>sn</sub> is about 1.2 × V<sub>ro</sub>. The drain voltage looks great; what is the catch?',
+     'Loss = ½L<sub>lk</sub>I<sub>pk</sub>²f<sub>sw</sub>·V<sub>sn</sub>/(V<sub>sn</sub> − V<sub>ro</sub>) ≈ 6 × the leakage energy. With only a small voltage across L<sub>lk</sub>, the clamp diode conducts for a long time and diverts magnetizing energy that should go to the output. Efficiency drops and R<sub>sn</sub> runs hot.'],
+    ['Why must V<sub>sn</sub> be larger than V<sub>ro</sub>? What would the clamp do if V<sub>sn</sub> &lt; V<sub>ro</sub>?',
+     'While the secondary conducts, the drain sits at V<sub>in</sub> + V<sub>ro</sub>. If the clamp were below that, D<sub>sn</sub> would conduct for the whole off-time and the clamp would become a resistive “output”, burning the power meant for the load.'],
+    ['Halve L<sub>lk</sub> (better winding: interleaving, tighter coupling). What happens to the loss for the same clamp voltage?',
+     'The loss halves (it is proportional to L<sub>lk</sub>), so for the same V<sub>sn</sub> you can double R<sub>sn</sub>. Leakage inductance is a transformer design problem: the snubber only deals with the consequence.'],
+    ['Set C<sub>sn</sub> to 470 pF. What goes wrong, and why does C<sub>sn</sub> not change the average loss?',
+     'R<sub>sn</sub>C<sub>sn</sub> becomes shorter than the switching period, so C<sub>sn</sub> nearly empties between pulses: the clamp voltage swings and the peak drain voltage rises (this is the “wrong snubber design” case in AN-4147). The average loss is set by the energy balance (R<sub>sn</sub> and L<sub>lk</sub>), C<sub>sn</sub> only sets the ripple; choose RC ≫ 1/f<sub>sw</sub> for 5–10 % ripple.'],
+    ['Preset “230 V AC off-line”, now at high line: V<sub>in</sub> = 375 V (265 V AC). Is the 650 V MOSFET still safe?',
+     'V<sub>in</sub> + V<sub>sn</sub> + ΔV/2 ≈ 375 + 199 + 10 ≈ 584 V: only about 10 % margin, before any ringing or measurement spikes. Designers either lower V<sub>ro</sub>, accept more clamp loss (smaller R<sub>sn</sub>), or move to an 800 V MOSFET.'],
+  ];
+  QZ.unshift(['Preset “48 V project flyback” (60 W, 12 V out). What share of the output power does the clamp burn, and what happens to it if you halve L<sub>lk</sub> by interleaving the windings?',
+     'About 1.3 W, roughly 2 % of 60 W: a real dent in the 80 % efficiency bonus. Halving L<sub>lk</sub> halves the leakage energy, so with R<sub>sn</sub> doubled the clamp holds the same voltage at half the loss. Note the drain peak of about 122 V: a 100 V MOSFET is not enough for this flyback.']);
+  let qi = 0;
+  function showQ() { $('qn').textContent = `(${qi + 1}/${QZ.length})`; $('qq').innerHTML = QZ[qi][0]; $('qa').innerHTML = '<span class="ans">Answer: </span>' + QZ[qi][1]; $('qa').style.display = 'none'; }
+  $('qshow').onclick = () => $('qa').style.display = 'block';
+  $('qnext').onclick = () => { qi = (qi + 1) % QZ.length; showQ(); };
+  showQ(); render();
+  let rw = 0; addEventListener('resize', () => { const w = $('wp').clientWidth; if (Math.abs(w - rw) > 30) { rw = w; render(); } });
+})();
+</script>
+</body>
+</html>
