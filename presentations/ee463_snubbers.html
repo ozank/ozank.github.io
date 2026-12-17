@@ -52,7 +52,7 @@ class: center, middle
 - ## Limit dv/dt to protect devices and prevent accidental turn-on
 --
 
-- ## Reduction of switching losses
+- ## Move switching loss out of the device
 --
 
 - ## Reduce EMI
@@ -62,6 +62,58 @@ class: center, middle
 
 
 #### [More info](https://www.digikey.com/en/articles/resistor-capacitor-rc-snubber-design-for-power-switches)
+---
+# Let's tart From Your Project: the Synchronous Buck
+
+<img src="./images/ee463/snubber_buck_circuit.svg" alt="Synchronous buck converter, 48 V to 12 V" style="width: 370px;"/> 
+<img src="./images/ee463/snubber_buck_waveforms.svg" alt="Ideal switch-node voltage and inductor current" style="width: 370px;"/>
+
+--
+
+- #### Q1 and Q2 take turns: \\(v\_{sw}\\) is a square wave between 0 and 48 V
+--
+
+- #### During one switching edge the inductor current hardly changes: 6 A when Q1 turns off
+--
+
+- #### With ideal parts every edge is clean. Is it on a real board?
+
+---
+
+
+# Zoom In on a Switching Edge
+
+<img src="./images/ee463/snubber_q1_period.svg" alt="Voltage across Q1 over one period, with a spike at turn-off" style="width: 370px;"/> 
+<img src="./images/ee463/snubber_edge_zoom.svg" alt="Zoom on Q1 turn-off: overshoot and ringing" style="width: 370px;"/>
+
+--
+
+- #### Across Q1 we expect 48 V while it is off. The scope shows a spike to 84 V
+--
+
+- #### Zoomed in: an overshoot, then ringing at ≈ 50 MHz for ≈ 100 ns
+--
+
+- #### Little margin on a 100 V MOSFET, plus EMI. Snubbers fix this. First: why does it happen?
+
+---
+
+# The Ideal Turn-off
+
+<img src="./images/ee463/snubber_ideal_circuit.svg" alt="Clamped inductive load without parasitics" style="width: 370px;"/> 
+<img src="./images/ee463/snubber_ideal_waveform.svg" alt="Ideal turn-off waveform: no overshoot" style="width: 370px;"/>
+
+--
+
+- #### Cut out the switching cell: the inductor current \\(I\\) can't stop, so when Q1 turns off it moves to the Q2 diode
+--
+
+- #### With ideal wires the voltage across Q1 steps to 48 V and stays there: no snubber needed
+--
+
+- #### Real circuits have parasitics. Where are they?
+
+
 ---
 # Reasons for Transients
 --
@@ -76,22 +128,8 @@ class: center, middle
 
 
 ---
-# RC Snubber
---
 
-<img src="https://upload.wikimedia.org/wikipedia/commons/8/88/RC_Snubber_%28Model%29.PNG" alt="Drawing" style="width: 400px;"/>
-
----
-# RC Snubber
---
-
-<img src="https://upload.wikimedia.org/wikipedia/commons/e/ec/Snubber.jpg" alt="Drawing" style="width: 750px;"/>
-
----
-# Reasons to Use Snubber
---
-
-## Common Parasitic Components
+## Where are the Parasitic Components?
 --
 
 ### Example: [Synchronous Buck](http://www.electronicdesign.com/analog/how-control-emi-synchronous-buck-converters)
@@ -117,6 +155,55 @@ class: center, middle
 - ## In large DC links use laminated bus bar systems etc.
 
 ---
+# \\(L\_s\\), \\(C\_p\\) and \\(t\_f\\)
+
+<img src="./images/ee463/snubber_parasitics_loop.svg" alt="Commutation loop with Ls and Cp" style="width: 370px;"/> 
+<img src="./images/ee463/snubber_turnoff_waveform.svg" alt="Turn-off waveform with tf, overshoot and ringing" style="width: 370px;"/>
+
+--
+
+- #### \\(L\_s\\): inductance of the commutation loop: bus capacitor ESL + PCB tracks + package legs (the \\(L\_P\\)'s on the previous slide)
+--
+
+- #### \\(C\_p\\): capacitance across Q1: its \\(C\_{oss}\\) (datasheet) + Q2 + PCB
+--
+
+- #### \\(t\_f\\): how fast Q1's current falls at turn-off: datasheet \\(t\_f\\), set by the gate drive
+---
+
+# Where Does the Spike Come From?
+
+### At turn-off, the current in the loop inductance \\(L\_s\\) must change by \\(I\\) in about \\(t\_f\\)
+
+### \\[ \Delta V \approx L\_s \frac{di}{dt} \approx L\_s \frac{I}{t\_f} \\]
+
+--
+
+### Your hardware project at 48 V: \\(L\_s\\) = 20 nH, \\(I\\) = 6 A, \\(t\_f\\) = 10 ns → 12 V
+
+--
+
+### Rule of thumb: 1 cm of wire ≈ 10 nH
+
+### But the scope shows much more, and it rings. Why?
+---
+
+# The Energy View: \\(L\_s\\) Rings with \\(C\_p\\)
+
+### Energy moves from \\(L\_s\\) into \\(C\_p\\):
+
+\\[ \tfrac{1}{2} L\_s I^2 = \tfrac{1}{2} C\_p \Delta V^2 \quad\Rightarrow\quad \Delta V = I \sqrt{\frac{L\_s}{C\_p}} = I \cdot Z\_0 \\]
+
+\\[ f\_0 = \frac{1}{2\pi\sqrt{L\_s C\_p}} \\]
+
+--
+
+### 20 nH, 500 pF: \\(Z\_0\\) = 6.3 Ω, \\(\Delta V\\) = 38 V → 86 V peak (95 V at 7.5 A) on a 100 V MOSFET
+
+### ≈ 50 MHz ringing: EMI, and spikes on the ripple
+
+
+---
 ## Voltage Waveforms (For [IGBT](https://assets.danfoss.com/documents/latest/444044/AB501644922487en-000201.pdf))
 
 <img src="./images/ee463/snubber_voltage.png" alt="Drawing" style="width: 550px;"/>
@@ -129,11 +216,81 @@ class: center, middle
 
 
 ---
+# RC Snubber
+--
+
+<img src="https://upload.wikimedia.org/wikipedia/commons/8/88/RC_Snubber_%28Model%29.PNG" alt="Drawing" style="width: 400px;"/>
+
+---
+# RC Snubber
+--
+
+<img src="https://upload.wikimedia.org/wikipedia/commons/e/ec/Snubber.jpg" alt="Drawing" style="width: 750px;"/>
+
+---
 
 # Snubber Equations
 
 <img src="./images/ee463/igbt_snubber_equations.png" alt="Drawing" style="width: 800px;"/>
 
+---
+
+## Interactive: RC Snubber Explorer
+
+<iframe src="https://keysan.me/presentations/interactive/snubber_explorer.html?embed&preset=48" width="790" height="560" style="border:0"></iframe>
+
+#### On your phone: [keysan.me/presentations/interactive/snubber_explorer.html](https://keysan.me/presentations/interactive/snubber_explorer.html)
+
+---
+# Step 1: Measure the Parasitics
+
+### You can't read \\(L\_s\\) and \\(C\_p\\) off the schematic. Use a scope and one capacitor:
+
+--
+
+1. ### Measure the ring frequency \\(f\_1\\)
+2. ### Solder a C0G test capacitor \\(C\_{test}\\) across the switch, measure \\(f\_2\\)
+
+--
+
+\\[ \left(\frac{f\_1}{f\_2}\right)^2 = \frac{C\_p + C\_{test}}{C\_p} \quad\Rightarrow\quad C\_p = \frac{C\_{test}}{(f\_1/f\_2)^2 - 1}, \qquad L\_s = \frac{1}{(2\pi f\_1)^2 C\_p} \\]
+
+--
+
+### Example: 50 MHz → 25 MHz with 1.5 nF: \\(C\_p\\) = 500 pF, \\(L\_s\\) = 20 nH
+---
+
+### Probe with the ground spring: a long ground lead adds its own ringing
+
+
+<img src="https://genetroncorp.com/wp-content/uploads/2026/10/Fig1-passive-probe-hook-tip-vs-bayonet-ground-pin.jpg" alt="Drawing" style="width: 500px;"/>
+
+#### [ Oscilloscope - Ringing on Waveform Measurements ](https://electronicmethods.blogspot.com/2023/12/oscilloscope-ringing-on-waveform.html), [How to reduce probe loading when using passive probes?](https://genetroncorp.com/reduce-probe-loading-passive-probes/)
+
+---
+# Step 2: Choose \\(R\_s\\) and \\(C\_s\\)
+
+- ### \\(R\_s \approx Z\_0 = \sqrt{L\_s/C\_p}\\): best damping
+--
+
+- ### \\(C\_s \approx\\) 3–4 \\(\times C\_p\\): damps better, costs loss
+--
+
+- ### Loss \\(P = C\_s V\_{dc}^2 f\_{sw}\\), whatever \\(R\_s\\) is: ½\\(C\_sV^2\\) charging, ½\\(C\_sV^2\\) discharging
+
+---
+# Choosing Snubber Parts
+
+<img src="https://passive-components.eu/wp-content/uploads/2020/01/Kemet-polypropylene-film-capacitors-for-electrical-vehicles-1024x576.jpg" alt="Drawing" style="width: 300px;"/>
+
+- ### Capacitor: C0G/NP0 ceramic or polypropylene film
+ - #### X7R loses capacitance with voltage; check the pulse (dv/dt) rating
+--
+
+- ### Resistor: low inductance (SMD chip, carbon composition), not wire-wound
+--
+
+- ### Placement: on the switch pins. The snubber's own loop adds inductance
 
 ---
 # RC Snubber Applications Notes
@@ -159,9 +316,6 @@ class: center, middle
 --
 
 <img src="./images/ee463/rcd_snubber.jpg" alt="Drawing" style="width: 400px;"/>
-
-
-
 ---
 # Diode Snubbers: RCD Snubber
 --
@@ -175,7 +329,67 @@ class: center, middle
 
 #### Absorbs the current in the leakage inductor
 
-#### [RCD Application Note](https://www.fairchildsemi.com/application-notes/AN/AN-4147.pdf), [RCD Design](http://basicelectronic.blogspot.com.tr/2009/03/mosfet-rcd-snubber-circuit-design.html)
+#### [RCD Application Note](https://www.ti.com/lit/pdf/SSZTCV6), [RCD Design](http://basicelectronic.blogspot.com.tr/2009/03/mosfet-rcd-snubber-circuit-design.html)
+---
+
+## Interactive: RCD Clamp Explorer
+
+<iframe src="https://keysan.me/presentations/interactive/rcd_clamp_explorer.html?embed&preset=48" width="790" height="560" style="border:0"></iframe>
+
+#### On your phone: [keysan.me/presentations/interactive/rcd_clamp_explorer.html](https://keysan.me/presentations/interactive/rcd_clamp_explorer.html)
+---
+
+# Summary
+
+1. ### Fix the layout first: a smaller loop means less \\(L\_s\\), less energy to absorb
+--
+
+2. ### Measure \\(f\_1\\), add \\(C\_{test}\\), measure \\(f\_2\\) → \\(C\_p\\), \\(L\_s\\), \\(Z\_0\\)
+--
+
+3. ### Design a proper snubber (if required)
+--
+
+4. ### Use the right components for snubber
+--
+
+5. ### Check the result on the scope, with a proper probe
+
+---
+# Your Hardware Project: Ringing or Ripple?
+
+### Demo limit: 120 mV p-p on the 12 V output
+
+--
+
+- ### 50 MHz spikes are not ripple at \\(f\_{sw}\\)
+--
+
+- ### Probe the output capacitor with the ground spring
+--
+
+- ### Turn on the scope's 20 MHz bandwidth limit
+--
+
+- ### Tip clipped to its own ground still shows spikes? That's pickup
+
+--
+
+### PCB already made? Solder \\(R\_s\\), \\(C\_s\\) on the switch pins, mm-short leads
+
+---
+
+# Final Exercise (40 min)
+
+### Worksheet: *taming the ringing on a 48 V board*
+
+#### A: the spike · B: measure \\(C\_p\\), \\(L\_s\\) · C: design \\(R\_s\\), \\(C\_s\\) · D: ringing or ripple
+
+## E: your own mystery board
+
+#### On your phone: [keysan.me/presentations/interactive/snubber_explorer.html?board=](https://keysan.me/presentations/interactive/snubber_explorer.html?board=1)*group no.*
+
+#### Measure \\(f\_1\\), \\(f\_2\\) → find \\(C\_p\\), \\(L\_s\\) → design \\(R\_s\\), \\(C\_s\\) → press *Check my design*
 
 ---
 ## You can download this presentation from: [keysan.me/ee463](http://keysan.me/ee463)
