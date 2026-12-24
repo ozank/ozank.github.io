@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rectifier Filter Explorer</title>
+<link href="https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2937; --muted:#6b7280; --grid:#e5e7eb; --panel:#f8fafc;
+    --v:#d97706; --ghost:#9ca3af; --snb:#2563eb; --ok:#047857; --blue:#2563eb; --sat:#dc2626; --cur:#7c3aed;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:6px 14px 10px}
+  header h1{font-family:'Yanone Kaffeesatz',sans-serif;font-weight:400;font-size:30px;margin:2px 0 0}
+  header p{margin:0 0 4px;color:var(--muted)}
+  body.embed header, body.embed .quiz{display:none}
+  svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+  svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .vis{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:flex-start}
+  #cbox{flex:1 1 330px;min-width:0}
+  #sbox{flex:1.3 1 400px;min-width:0}
+  #sp{cursor:crosshair;touch-action:manipulation}
+  .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:12px;color:var(--muted);margin:0 0 4px}
+  .legend i{display:inline-block;width:14px;height:3px;margin-right:4px;vertical-align:3px;border-radius:2px}
+  .controls{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:4px}
+  .slider{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0}
+  .slider label{white-space:nowrap;font-weight:600;min-width:130px}
+  .slider input{flex:1;min-width:0;accent-color:#374151}
+  .buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .buttons .lbl{font-size:12px;color:var(--muted);margin-right:-2px}
+  .sep{width:1px;height:22px;background:var(--grid);margin:0 4px}
+  button{font:inherit;font-size:13px;padding:4px 11px;border:1px solid #d1d5db;border-radius:6px;
+    background:#fff;color:var(--fg);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:hover{background:#f3f4f6}
+  button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  input[type=range]{height:28px;touch-action:pan-y}
+  input[type=number]{font:inherit;width:90px;padding:3px 6px;border:1px solid #d1d5db;border-radius:6px}
+  details.circ{flex:1 1 100%}
+  details.circ summary{cursor:pointer;color:var(--muted);font-size:13px;margin:2px 0}
+  details.circ .controls{margin-top:0}
+  .hide{display:none!important}
+  .explain{margin-top:6px;padding:6px 11px;border-radius:8px;border:1px solid #bfdbfe;background:#eff6ff;min-height:3.2em}
+  .explain.bad{border-color:#fecaca;background:#fef2f2}
+  .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px;
+    margin-top:6px;background:var(--panel);padding:7px 11px;border-radius:8px;border:1px solid var(--grid)}
+  .readout .k{color:var(--muted)}
+  .warn{color:var(--sat);font-weight:700}
+  .good{color:var(--ok);font-weight:700}
+  .board{margin-top:6px;padding:7px 11px;border-radius:8px;border:1px solid #ddd6fe;background:#f5f3ff}
+  .board h3{margin:0 0 3px;font-size:15px}
+  .board .row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:5px}
+  .board table{border-collapse:collapse;margin-top:6px;font-size:13px}
+  .board td,.board th{border:1px solid #e5e7eb;padding:2px 8px;text-align:left;background:#fff}
+  .quiz{margin-top:10px;background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:7px 11px}
+  .quiz h3{margin:0 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .quiz .q{font-weight:600}
+  .quiz .a{margin-top:6px;display:none;border-left:3px solid var(--ok);padding:2px 0 2px 10px}
+  .quiz .a .ans{color:var(--ok);font-weight:600}
+  .quiz .row{display:flex;gap:6px;margin-top:6px}
+  .nav{font-size:13px;margin:0 0 2px;color:var(--muted)}
+  .nav a{color:var(--blue);text-decoration:none;margin-right:10px}
+  .nav b{margin-right:10px;color:var(--fg)}
+  body.embed .wrap{padding:0 6px 4px}
+  body.embed #cp{max-height:230px} body.embed #sp{max-height:250px}
+  body.embed .legend{margin:0;font-size:11px}
+  body.embed .controls{gap:3px 12px;margin-top:0}
+  body.embed .buttons{gap:4px}
+  body.embed button{font-size:12px;padding:2px 8px}
+  body.embed .slider input{height:22px}
+  body.embed .slider label{font-size:13px;min-width:110px}
+  body.embed .explain{font-size:12.5px;padding:3px 9px;margin-top:3px;min-height:0}
+  body.embed .readout{font-size:12px;margin-top:3px;padding:3px 9px;gap:0 10px;grid-template-columns:repeat(3,1fr)}
+  body.embed .xtra{display:none}
+  @media (max-height:500px){header{display:none}}
+  @media (max-width:640px){
+    .wrap{padding:4px 8px 12px}
+    header h1{font-size:26px}
+    
+    .controls{gap:10px;margin-top:8px}
+    .slider{flex:1 1 100%}
+    .slider label{min-width:130px;font-size:15px}
+    input[type=range]{height:36px}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:26px;height:26px}
+    .buttons{width:100%}
+    .buttons button{flex:1;min-height:42px;font-size:15px;padding:6px 4px}
+    .buttons .lbl{width:100%}
+    .sep{display:none}
+    .readout{grid-template-columns:1fr;font-size:13px}
+    body.embed .readout{grid-template-columns:1fr 1fr}
+    input[type=number]{font-size:16px;width:100px}
+  }
+  body.embed #p1,body.embed #p2{max-height:300px}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Rectifier Filter Explorer</h1>
+    <div class="nav"><b>Rectifier filters</b><a href="filter_explorer.html">Input capacitors (buck) →</a></div>
+    <p>Single-phase diode bridge, 230 V, 50 Hz, resistive load. Put a filter between the bridge and the load and compare what it does to the <b>load voltage</b> and to the <b>grid current</b>. The grid has 0.5 mH of inductance; commutation overlap is not modelled.</p>
+  </header>
+  <div class="vis">
+    <div id="cbox"><svg id="p1" viewBox="0 0 420 300" role="img" aria-label="Load voltage and grid current over two periods"></svg></div>
+    <div id="sbox"><svg id="p2" viewBox="0 0 420 300" role="img" aria-label="Harmonics of the grid current"></svg></div>
+  </div>
+  <div class="controls">
+    <div class="buttons"><span class="lbl">Filter:</span><button data-m="none">None</button><button data-m="L">L</button><button data-m="C">C</button><button data-m="LC">LC</button></div>
+    <div class="slider" id="lb"><label for="l">L = <span id="lv"></span></label><input id="l" type="range" min="5" max="300" step="5" value="100"></div>
+    <div class="slider" id="cb"><label for="c">C = <span id="cv"></span></label><input id="c" type="range" min="20" max="1500" step="10" value="470"></div>
+    <div class="slider"><label for="r">load R = <span id="rv"></span></label><input id="r" type="range" min="25" max="400" step="5" value="100"></div>
+  </div>
+  <div class="explain" id="explain"></div>
+  <div class="readout" id="out"></div>
+  <div class="quiz"><h3>Check yourself <span id="qn"></span></h3><div class="q" id="qq"></div><div class="a" id="qa"></div>
+    <div class="row buttons"><button id="qshow">Show answer</button><button id="qnext">Next ▶</button></div></div>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), q = new URLSearchParams(location.search); if (q.has('embed')) document.body.classList.add('embed');
+  let m = ['none', 'L', 'C', 'LC'].includes(q.get('mode')) ? q.get('mode') : 'none'; [['l', 'L'], ['c', 'C'], ['r', 'R']].forEach(([i, k]) => { if (q.has(k) && isFinite(+q.get(k))) $(i).value = +q.get(k); });
+  const VM = 230 * Math.SQRT2, F = 50, LG = 0.5e-3, N = 2000;                      // N steps per half period
+  function sim(m, L, C, R) {
+    const hasL = m.includes('L'), hasC = m.includes('C'), Lt = LG + (hasL ? L : 0), dt = 0.01 / N; let i = hasL ? 0.9 * 230 / R : 0, v = hasC ? (hasL ? 0.9 * 230 : VM * 0.95) : 0;
+    const I = new Float64Array(N), V = new Float64Array(N);
+    for (let c = 0; c < 400; c++) {
+      const i0 = i, v0 = v;
+      for (let k = 0; k < N; k++) {
+        const vs = VM * Math.sin(Math.PI * (k + 1) / N);
+        if (hasC) { i = Math.max(0, i + dt * (vs - v) / Lt); v += dt * (i - v / R) / C; }
+        else { i = Math.max(0, (i + dt * vs / Lt) / (1 + dt * R / Lt)); v = R * i; }
+        I[k] = i; V[k] = v;
+      }
+      if (c > 3 && Math.abs(i - i0) < 1e-4 * (1 + i) && Math.abs(v - v0) < 1e-3) break;
+    }
+    let s2 = 0, av = 0, mx = -1, mn = 1e9, ip = 0, p = 0; for (let k = 0; k < N; k++) { s2 += I[k] ** 2; av += V[k]; mx = Math.max(mx, V[k]); mn = Math.min(mn, V[k]); ip = Math.max(ip, I[k]); p += I[k] * VM * Math.sin(Math.PI * (k + 1) / N); }
+    const rms = Math.sqrt(s2 / N), h = []; for (let n = 1; n <= 19; n += 2) { let a = 0, b = 0; for (let k = 0; k < N; k++) { const th = Math.PI * (k + 1) / N; a += I[k] * Math.cos(n * th); b += I[k] * Math.sin(n * th); } a *= 2 / N; b *= 2 / N; h.push({ n, r: Math.hypot(a, b) / Math.SQRT2, ph: Math.atan2(a, b) }); }
+    const I1 = h[0].r, thd = Math.sqrt(Math.max(0, rms * rms - I1 * I1)) / I1; return { I, V, rms, h, I1, thd, dpf: Math.cos(h[0].ph), pf: p / N / (230 * rms), av: av / N, pp: mx - mn, ip };
+  }
+  const NS = 'http://www.w3.org/2000/svg', mk = svg => { const sc = innerWidth < 640 ? 1.2 : 1; return (t, a, s) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, k === 'font-size' ? a[k] * sc : a[k]); if (s != null) e.innerHTML = s; svg.appendChild(e); return e; }; };
+  const nice = x => { for (const s of [1, 2, 5, 10, 20, 50, 100]) if (x / s <= 2.6) return s; return 200; };
+  function draw(s) {
+    let svg = $('p1'); svg.innerHTML = ''; let e = mk(svg); const X0 = 44, X1 = 410, T = (x, y, t, o) => e('text', Object.assign({ x, y, 'font-size': 11, fill: '#6b7280' }, o), t);
+    const P = (f, col, w, da) => { let d = ''; for (let k = 0; k <= 4 * N; k += 10) { const hc = Math.floor(k / N) % 2, j = Math.min(N - 1, k % N); d += (k ? 'L' : 'M') + (X0 + k / (4 * N) * (X1 - X0)).toFixed(1) + ' ' + f(j, hc).toFixed(1); } e('path', { d, fill: 'none', stroke: col, 'stroke-width': w, 'stroke-dasharray': da || '', 'stroke-linejoin': 'round' }); };
+    const yv = v => 135 - v / 420 * 118; e('rect', { x: X0, y: 17, width: X1 - X0, height: 118, fill: '#fff', stroke: '#d1d5db' }); [0, 100, 200, 300, 400].forEach(v => { e('line', { x1: X0, x2: X1, y1: yv(v), y2: yv(v), stroke: '#eef2f7' }); if (v % 200 === 0) T(X0 - 4, yv(v) + 4, v, { 'text-anchor': 'end' }); });
+    P((j) => yv(VM * Math.sin(Math.PI * j / N)), '#cbd5e1', 1.4); P(j => yv(s.V[j]), '#d97706', 2.4); T(X0, 12, 'load voltage (V)', { fill: '#b45309', 'font-weight': 700 }); T(X1, 12, 'grey: rectified grid', { 'text-anchor': 'end' });
+    const im = Math.max(s.ip * 1.15, 1), yi = i => 222 - i / im * 58; e('rect', { x: X0, y: 164, width: X1 - X0, height: 116, fill: '#fff', stroke: '#d1d5db' }); e('line', { x1: X0, x2: X1, y1: 222, y2: 222, stroke: '#9ca3af' }); const st = nice(im); for (let v = -Math.floor(im / st) * st; v <= im; v += st) T(X0 - 4, yi(v) + 4, v, { 'text-anchor': 'end' });
+    P((j, h) => yi(h ? -s.I[j] : s.I[j]), '#2563eb', 2.4); T(X0, 158, 'grid current (A)', { fill: '#1d4ed8', 'font-weight': 700 }); T((X0 + X1) / 2, 296, 'two grid periods, 40 ms', { 'text-anchor': 'middle' });
+    svg = $('p2'); svg.innerHTML = ''; e = mk(svg); const y = p => 262 - p / 100 * 225; T(X0, 14, 'grid current harmonics (% of fundamental)', { fill: '#1d4ed8', 'font-weight': 700 }); [0, 25, 50, 75, 100].forEach(p => { e('line', { x1: X0, x2: X1, y1: y(p), y2: y(p), stroke: '#e5e7eb' }); T(X0 - 4, y(p) + 4, p, { 'text-anchor': 'end' }); });
+    s.h.forEach((h, k) => { const x = X0 + 10 + k * 36, p = 100 * h.r / s.I1; e('rect', { x, y: y(p), width: 22, height: Math.max(0, 262 - y(p)), rx: 2, fill: k ? '#2563eb' : '#94a3b8' }); T(x + 11, 277, h.n, { 'text-anchor': 'middle' }); if (k && p >= 1) T(x + 11, y(p) - 4, p.toFixed(0), { 'text-anchor': 'middle', fill: '#1f2937' }); }); T((X0 + X1) / 2, 296, 'harmonic number', { 'text-anchor': 'middle' });
+  }
+  function render() {
+    const L = +$('l').value * 1e-3, C = +$('c').value * 1e-6, R = +$('r').value; $('lv').textContent = $('l').value + ' mH'; $('cv').textContent = $('c').value + ' µF'; $('rv').textContent = R + ' Ω';
+    $('lb').classList.toggle('hide', !m.includes('L')); $('cb').classList.toggle('hide', !m.includes('C')); document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    const s = sim(m, L, C, R); draw(s); const k = (a, b) => `<div><span class="k">${a}</span> <b>${b}</b></div>`;
+    $('out').innerHTML = k('Average load voltage:', s.av.toFixed(0) + ' V') + k('Voltage ripple (p-p):', s.pp.toFixed(0) + ' V') + k('Grid current rms:', s.rms.toFixed(2) + ' A') + k('Peak grid current:', s.ip.toFixed(1) + ' A') + k('THD:', (100 * s.thd).toFixed(0) + ' %') + k('Power factor:', s.pf.toFixed(2));
+    const lc = R / (6 * Math.PI * F); // R/(3ω)
+    $('explain').innerHTML = { none: 'No filter: the grid current follows the voltage, so the THD is almost zero. The load pays for it: its voltage falls to zero 100 times a second.', L: `The inductor keeps the current flowing, so the load voltage is smoother and the grid current moves towards a square wave (THD 48 % for a very large L).`, C: `The capacitor holds the voltage up, but the diodes conduct only near the peak. The same energy now arrives in short pulses of ${s.ip.toFixed(0)} A: good voltage, bad grid current.`, LC: `L spreads out the charging pulses and C smooths the voltage. For continuous current L must be above about R/(3ω) = ${(lc * 1e3).toFixed(0)} mH: ${L > lc ? 'it is.' : '<b>here it is not</b>, so the current still comes in pulses.'}` }[m];
+    $('explain').classList.toggle('bad', s.thd > 0.8);
+  }
+  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { m = b.dataset.m; render(); }); ['l', 'c', 'r'].forEach(k => $(k).addEventListener('input', render));
+  const QZ = [['C filter: increase C from 100 to 1000 µF. What improves and what gets worse?', 'The voltage ripple falls, roughly as 1/C. The conduction time gets shorter, so the peak grid current and the THD rise.'], ['L filter: make L very large. Which waveform does the grid current approach, and what is its THD?', 'A square wave in phase with the voltage: THD = 48 %, power factor 0.9. The 3rd harmonic is one third of the fundamental, the 5th one fifth.'], ['Why is the average load voltage higher with a C filter than with an L filter?', 'The capacitor charges to nearly the peak, 325 V. With an inductor the average inductor voltage is zero, so the load gets the average of the rectified sine, 0.9 × 230 = 207 V.'], ['LC filter, 100 mH and 470 µF. Raise R to 400 Ω (light load). What happens to the output voltage?', 'It rises towards the peak: L is now below R/(3ω), the current becomes discontinuous and the circuit behaves like a plain C filter. That is why LC-filtered supplies regulate badly at light load.']];
+  let qi = 0; const showQ = () => { $('qn').textContent = `(${qi + 1}/${QZ.length})`; $('qq').innerHTML = QZ[qi][0]; $('qa').innerHTML = '<span class="ans">Answer: </span>' + QZ[qi][1]; $('qa').style.display = 'none'; }; $('qshow').onclick = () => $('qa').style.display = 'block'; $('qnext').onclick = () => { qi = (qi + 1) % QZ.length; showQ(); }; showQ(); render(); window.__rect = { sim };
+})();
+</script>
+</body>
+</html>

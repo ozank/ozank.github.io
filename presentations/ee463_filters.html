@@ -14,6 +14,10 @@
         font-weight: normal;
       }
       .remark-code, .remark-inline-code { font-family: 'Ubuntu Mono'; }
+
+      /* tables */
+      .remark-slide-content table { font-size: 22px; border-collapse: collapse; margin: 8px 0; }
+      .remark-slide-content td, .remark-slide-content th { padding: 5px 12px; border-bottom: 1px solid #e5e7eb; }
     </style>
   </head>
   <body>
@@ -34,7 +38,15 @@ class: center, middle
 ---
 # Harmonics
 
+### You have already seen the problem:
 
+| Rectifier | Grid current THD |
+| :-- | --: |
+| Single phase, large L | 48 % |
+| Three phase, large L | 31 % |
+| Single phase, C filter | 100–150 % |
+
+### Harmonics heat transformers and neutral lines, and distort the voltage of your neighbours
 
 ### Ref: Lander CH7, Ericsson CH10,CH14
 
@@ -44,6 +56,22 @@ class: center, middle
 
 
 <img src="./images/ee463/delta_wye_harmonics.png" alt="Drawing" style="width: 750px;"/>
+
+### 3rd, 9th, 15th... harmonics are in phase in all three lines
+
+- #### Wye with neutral: they add up, so the neutral carries \\(3I\_3\\)
+- #### Delta: they circulate inside and never reach the lines
+---
+
+# What Type of Filters?
+
+| Position | What we want to remove | Typical filter |
+| :-- | :-- | :-- |
+| Rectifier output | 100 Hz ripple on the load | L, C or LC |
+| AC side | 5th, 7th, 11th... harmonics | Tuned traps, active filter |
+| DC/DC input | Switching-frequency pulses | Damped LC |
+
+--
 ---
 # Filters
 --
@@ -83,9 +111,18 @@ class: center, middle
 
 <img src="./images/ee463/single_phase_filter_LC.png" alt="Drawing" style="width: 650px;"/>
 ---
+
+## Interactive: Rectifier Filter Explorer
+
+<iframe src="./interactive/rectifier_filter_explorer.html?embed&mode=C" width="790" height="475" style="border:0"></iframe>
+
+#### [keysan.me/presentations/interactive/rectifier_filter_explorer.html](https://keysan.me/presentations/interactive/rectifier_filter_explorer.html)
+
+
+---
 # LC Filter
 --
-(Undamped)
+ (Undamped)
 --
 
 ## \\(f_o =\\)
@@ -99,13 +136,10 @@ class: center, middle
 ## \\(H(s) = \dfrac{1}{1+LCs^2}\\)
 
 ---
-# LC Filter
+# LC Filter with Damping (with the load R)
 --
 
-## With Damping
---
-
-## \\(f_o = \dfrac{1}{2\pi\sqrt{LC}}\\)
+## \\(H(s) = \dfrac{1}{1 + sL/R + LCs^2}\\)
 
 ## Damping Factor
 
@@ -116,17 +150,198 @@ class: center, middle
 
 ## Damping Factor
 
-<img src="./images/ee463/LC_filter_gain.png" alt="Drawing" style="width: 750px;"/>
+<img src="./images/ee463/LC_filter_gain.png" alt="Drawing" style="width: 700px;"/>
 
-#### Damping factor controls the gain at the corner frequency
+#### Gain at \\(f_o\\) is \\( \dfrac{1}{2\zeta} \\): \\(\zeta\\) = 0.1 → +14 dB, \\(\zeta\\) = 0.707 → −3 dB
 
-#### Rule of thumb: \\(\zeta >  \dfrac{1}{\sqrt{2}}\\) (gives 3dB attenuation at f0)
+#### Rule of thumb: \\(\zeta \geq \dfrac{1}{\sqrt{2}}\\) gives no peak at all
 
 --
 
 ## \\(f_o =\\)
 --
 \\(\dfrac{1}{2\pi\sqrt{LC}}\\)
+---
+
+# The LC Filter in Your Project: The Output
+
+### Limit: 120 mV p-p at 12 V, 5 A. Example: 47 µH, 100 µF, 100 kHz
+
+- #### \\(f\_o\\) = 2.3 kHz: more than 40 times below \\(f\_{sw}\\), as it should be
+--
+
+- #### Worst case 48 V input: \\( \Delta i\_L = \dfrac{V\_o (1-D)}{L f\_{sw}} \\) = 1.9 A p-p
+
+--
+
+| ESR of the output capacitor | Output ripple (p-p) | |
+| --: | --: | :-- |
+| 0 | 24 mV | |
+| 10 mΩ | 29 mV | passes |
+| 50 mΩ | 96 mV | just passes |
+| 100 mΩ | 191 mV | **fails** |
+
+
+### With an electrolytic capacitor, the ESR decides. Check it with your own values
+
+---
+# Your Hardware Project: The Input Side
+
+### 20–48 V in, 12 V and 5 A out
+
+### Most of you have input capacitors, but no input inductor. Is that a problem?
+
+--
+
+1. ### What does the input capacitor do?
+2. ### Where is the inductor?
+3. ### What can happen on your board?
+4. ### What can you still improve before the demo?
+
+---
+
+# 1. What the Buck Takes from the Supply
+
+<img src="./images/ee463/filter_step_q1_on.svg" alt="Q1 on: 5 A from the input" style="width: 370px;"/> <img src="./images/ee463/filter_step_q1_off.svg" alt="Q1 off: no current from the input" style="width: 370px;"/>
+
+--
+
+- ### Q1 on: the 5 A inductor current comes from the input
+--
+
+- ### Q1 off: the 5 A circulates through Q2. The input gives nothing
+
+---
+# 1. The Input Current Is Chopped
+
+<img src="./images/ee463/filter_step_pulses.svg" alt="Input current jumps between 0 and 5 A" style="width: 420px;"/>
+
+--
+
+- ### At 24 V input D = 0.5: the current jumps between 0 and 5 A in every period
+--
+
+- ### The supply is a metre away. It can't follow jumps this fast
+--
+
+- ### On average the buck needs only 2.5 A
+
+---
+# The Capacitor Fills the Gaps
+
+<img src="./images/ee463/filter_step_lc_on.svg" alt="Q1 on: C adds 2.5 A" style="width: 370px;"/> <img src="./images/ee463/filter_step_lc_off.svg" alt="Q1 off: the cable current charges C" style="width: 370px;"/>
+
+--
+
+- ### Q1 on: C gives the missing 2.5 A. Q1 off: C takes it back
+--
+
+- ### So C is working hard: \\( I\_{C,rms} = I\_o \sqrt{D(1-D)} \\) = 2.5 A at 24 V (3.75 A for the 90 W bonus)
+--
+
+- ### Place it right next to Q1 and Q2, so the pulses stay in a small loop
+
+---
+
+# Where Is the Inductor? In the Cable!
+
+<img src="./images/ee463/filter_cap_cable.svg" alt="Lab supply, cable inductance and input capacitor" style="width: 500px;"/>
+
+--
+
+- ### 1 m of supply cable (+ and −) is about 1 µH
+--
+
+- ### Cable + input capacitor = an LC filter that nobody designed
+--
+
+- ### And nobody added damping
+
+---
+
+# The Filter You Did Not Design
+
+### 1 m of cable, 24 V in, 5 A out, \\(f\_{sw}\\) = 100 kHz (use your own!)
+
+| Ceramic, real value | \\(f\_o\\) | Ripple in the cable (peak) |
+| --: | --: | --: |
+| 47 µF | 23 kHz | 0.2 A |
+| 22 µF | 34 kHz | 0.4 A |
+| 10 µF | 50 kHz | 1.1 A |
+| 4.7 µF | 73 kHz | 3.6 A |
+| 2.2 µF | **107 kHz** | **resonance!** |
+
+--
+
+### X7R loses capacitance under voltage: "10 µF" can be 4–5 µF at 48 V
+
+---
+
+# Effect 1: The Input Voltage Shakes
+
+<img src="./images/ee463/filter_cap_ripple.svg" alt="Input voltage ripple for 10 and 22 µF" style="width: 480px;"/>
+
+--
+
+- #### Quick estimate: \\( \Delta V \approx \dfrac{I\_o D(1-D)}{f\_{sw} C} \\) = 1.25 V for 10 µF. The cable makes it 1.6 V
+--
+
+- #### The project sets no limit here, but your controller and gate driver live on this voltage
+--
+
+- #### Part of it reaches the output, and there the limit is 120 mV
+
+---
+
+# Effect 2: The Electrolytic Gets Hot
+
+<img src="./images/ee463/filter_cap_heating.svg" alt="Ripple current in the electrolytic against its rating" style="width: 480px;"/>
+
+--
+
+- #### An electrolytic alone takes almost all of the 2.5 A. Its ESR heats it: \\( I^2 \cdot ESR \approx \\) 1.6 W
+--
+
+- #### A hot electrolytic ages quickly. 
+--
+
+- #### Ceramics in parallel take over the current: they have almost no ESR
+
+---
+
+# Effect 3: Low Voltage Limit: High Current
+
+<img src="./images/ee463/filter_step_constant_power.svg" alt="Input current of a buck and a resistor against voltage" style="width: 470px;"/>
+
+--
+
+- #### Your controller keeps the output at 60 W, so the input power is constant too
+--
+
+- #### Voltage drops: a resistor takes **less** current, your buck takes **more**
+--
+
+- #### The worst case is 20 V: more than 3 A
+
+---
+
+# Two Kinds of Capacitors
+
+<div style="float:right; width:380px"><img src="./images/ee463/filter_cap_fix.svg" alt="Ceramic and electrolytic capacitors in parallel" style="width: 380px;"/></div>
+
+### Ceramic
+
+- #### Very low ESR: carries the ripple current
+
+### Electrolytic
+
+- #### Large: supplies load steps until the bench supply reacts
+
+- #### Its ESR damps the cable and ceramic resonance
+
+--
+
+### This is the parallel damped LC filter: L is your cable, \\(R\_d\\) is the ESR
 
 ---
 # Parallel Damped LC Filter
@@ -140,6 +355,42 @@ class: center, middle
 # Parallel Damped LC Filter
 
 <img src="./images/ee463/parallel_damped_LC2.png" alt="Drawing" style="width: 750px;"/>
+
+---
+# How Much Ceramic?
+
+### 100 µF electrolytic (0.3 Ω, rated 0.8 A), 24 V in, 5 A out, 100 kHz, 1 m of cable
+
+| Ceramic, real value | Electrolytic current (rms) | Input ripple (p-p) |
+| --: | --: | --: |
+| none | 2.3 A | 2.6 V |
+| 4.7 µF | 2.0 A | 1.5 V |
+| 10 µF | 1.3 A | 1.1 V |
+| **22 µF** | **0.6 A** | **0.6 V** |
+| 47 µF | 0.3 A | 0.3 V |
+
+--
+
+### Rule: at the switching frequency the ceramic (22 µF: 0.07 Ω) must be far below the ESR (0.3 Ω)
+---
+# Checklist for Hardware Demo
+
+- ### Electrolytic across the input? You can solder it on the terminals, no new PCB
+
+- ### Ceramics next to Q1 and Q2. Check their real value at 48 V
+
+- ### Short supply cables, + and − twisted together
+
+- ### Connect with the output off. Set the voltage and the current limit, then press Output
+
+- ### Never plug in a cable that is already at 48 V: the board can see almost 90 V
+---
+
+## Interactive: Input Capacitor Explorer
+
+<iframe src="./interactive/filter_explorer.html?embed&view=ripple&el=2" width="790" height="475" style="border:0"></iframe>
+
+#### [keysan.me/presentations/interactive/filter_explorer.html](https://keysan.me/presentations/interactive/filter_explorer.html)
 
 ---
 # Series Damped LC Filter
@@ -164,16 +415,23 @@ class: center, middle
 # Capacitor, Inductor Selection
 --
 
-- ### Capacitors should be low ESL and ESR should be selected
+- ### Main capacitor C: low ESL and low ESR (ceramic or film)
 --
 
-- ### The most common type is aluminum electrolytic type
+- ### Bulk and damping capacitor: aluminum electrolytic, its ESR helps
 --
 
 - ### Parallel connection of capacitors can help to reduce ESR and ESL
 --
 
-- ### Filter inductances should have small parasitic capacitance
+- ### X7R ceramics lose capacitance under DC voltage: check the datasheet curve
+--
+
+- ### Ripple currents reduce capacitor expected life
+--
+
+- ### Filter inductances should have small parasitic capacitance and must not saturate
+
 ---
 # AC Line Filters
 --
@@ -184,13 +442,41 @@ class: center, middle
 <img src="./images/ee463/harmonic_line_traps.png" alt="Drawing" style="width: 750px;"/>
 
 ### Harmonic line traps
+---
 
+# Tuning a Harmonic Trap
+
+### Series L–C across the line: almost a short circuit at one frequency
+
+\\[ f\_h = \frac{1}{2\pi\sqrt{L\_h C\_h}} \\]
+
+--
+
+### 5th harmonic, 50 Hz grid: 250 Hz. With \\(C\_5\\) = 100 µF → \\(L\_5\\) = 4.1 mH
+
+--
+
+### Below 250 Hz the trap is capacitive: it supplies reactive power
+
+--
+
+### It can also resonate with the grid inductance, so traps are tuned slightly below the harmonic
 ---
 # Active Filters
 --
 
 <img src="./images/ee463/active_filter.png" alt="Drawing" style="width: 550px;"/>
 
+
+---
+## Active Filters: Noise Cancelling Headphone for the Grid
+--
+
+<img src="./images/ee463/active_filter.png" alt="Drawing" style="width: 350px;"/>
+
+### It injects \\(i\_F = i\_S - i\_R\\), so the grid only supplies the sinusoidal \\(i\_S\\)
+
+### It adapts when the load changes; a trap does not
 ---
 # Active Filters
 
@@ -205,6 +491,193 @@ class: center, middle
 " alt="Drawing" style="width: 700px;"/>
 
 ### 3-Phase Current Sourced Active Filter
+---
+
+# EMI: How Does the Noise Leave Your Converter?
+
+<img src="./images/ee463/emi_dm.svg" alt="Differential-mode current" style="width: 370px;"/> <img src="./images/ee463/emi_cm.svg" alt="Common-mode current" style="width: 370px;"/>
+
+--
+
+- #### **Differential mode (DM):** out on one wire, back on the other, like the normal current
+--
+
+- #### **Common mode (CM):** the same direction on both wires, back through earth
+--
+
+- #### They need different filters, so first find out which one you have
+---
+
+# Where Does Each One Come From?
+
+<img src="./images/ee463/emi_source.svg" alt="Stray capacitance from the switch node to the heat sink" style="width: 460px;"/>
+
+- #### DM: the pulsed input current. Your input capacitors already fight it
+--
+
+- #### CM: the switch node jumps, and pushes current through the stray capacitance of the heat sink
+--
+
+- #### \\( i = C \dfrac{dv}{dt} \\) = 50 pF × 48 V / 10 ns = 0.24 A, at every switching edge
+
+---
+
+# Quick Question: What Does the Clamp Show?
+
+<img src="./images/ee463/emi_clamp.svg" alt="Current clamp around both supply wires" style="width: 480px;"/>
+
+--
+
+- #### DM: + and − cancel. The clamp shows 0, even at 5 A
+--
+
+- #### CM: both wires add up. The clamp shows only the common-mode current
+--
+
+- #### Clamp around one wire: you see both, mixed
+
+
+---
+
+# EMI Filters: Two Kinds of Noise
+
+| | Differential mode | Common mode |
+| :-- | :-- | :-- |
+| Path | Out on +, back on − | Out on both, back through earth |
+| Comes from | Pulsed input current | dv/dt and stray capacitance to earth |
+| Filter | Series L, X capacitor | Common-mode choke, Y capacitors |
+--
+
+### Your input capacitors only help against differential-mode noise
+
+--
+
+### Y capacitors stay small: they carry leakage current to earth
+
+---
+
+# Filtering DM: The X Capacitor
+<img src="./images/ee463/emi_x_capacitor.jpg" alt="X capacitor" style="float: right; width: 330px; margin-left: 20px;"/>
+
+### Between the two lines: L and N
+
+--
+
+- ### A short path for the DM noise, so it does not reach the grid
+--
+
+- ### Usually a film capacitor in a plastic box, about 0.1 to 1 µF
+--
+
+- ### Look for the marking: **X1** or **X2**
+--
+
+- ### It stays charged when you pull the plug: a bleed resistor empties it
+
+
+---
+
+# Filtering CM: The Common-Mode Choke
+
+<img src="./images/ee463/emi_choke.svg" alt="Flux in a common-mode choke for both modes" style="width: 450px;"/>
+
+--
+
+- ### DM (and the load current): fluxes cancel. Almost no inductance, no saturation
+--
+
+- ### CM: fluxes add. Large inductance, from a small core
+--
+
+- ### The small leakage inductance that remains helps against DM
+
+---
+# What It Looks Like
+<img src="./images/ee463/emi_cm_choke.jpg" alt="Common-mode choke" style="width: 400px;"/>
+
+### Two equal windings on one core, one for each line
+
+
+---
+
+# Filtering CM: The Y Capacitor
+<img src="./images/ee463/emi_y_capacitor.jpg" alt="Y capacitor" style="float: right; width: 330px; margin-left: 20px;"/>
+
+### From each line to earth (PE)
+
+--
+
+- ### Sends the CM noise back to its source on a short path
+--
+
+- ### Usually a small ceramic disc, a few nF. Marking: **Y1** or **Y2**
+--
+
+- ### Why so small? It leaks 50 Hz current to earth: \\( I = 2\pi f C V \\)
+--
+
+- ### 2.2 nF at 230 V: 0.16 mA. 100 nF: 7 mA, and you would feel it!
+
+---
+
+# What If They Fail?
+
+| | X capacitor | Y capacitor |
+| :-- | :-- | :-- |
+| Connected | Line to line | Line to earth |
+| If it fails short | Fuse blows | **The metal case can become live!** |
+| So it is designed to | Fail short, no fire | Fail open |
+| Size limited by | Volume, bleed resistor | Leakage current |
+
+--
+
+### Never replace a Y capacitor with a normal one. Nor with an X
+
+---
+
+# The Whole EMI Filter
+
+<img src="./images/ee463/emi_filter.svg" alt="Mains EMI filter with X and Y capacitors and a common-mode choke" style="width: 760px;"/>
+
+--
+
+- #### X capacitors + leakage inductance: differential mode
+--
+
+- #### Choke + Y capacitors: common mode
+--
+
+- #### Place it at the cable entry, far from the switch node
+---
+
+# The Whole EMI Filter
+
+<img src="https://www.e-komponent.com/single-phase-emc-emi-line-filter-fn2090-1-06-guc-hatti-filtre-modulleri-schaffner-emc-inc-29428-20-B.jpg" alt="Mains EMI filter with X and Y capacitors and a common-mode choke" style="width: 600px;"/>
+
+---
+
+# Can You Find Them?
+
+<img src="./images/ee463/emi_filter_board.jpg" alt="EMI filter on a power supply board" style="width: 650px;"/>
+
+### X capacitor? Y capacitors? Common-mode choke? Fuse?
+
+
+---
+
+# In Your Hardware Project?
+
+- ### You run from a bench power supply, not from the mains: X and Y safety parts are not required
+--
+
+- ### The physics is the same: ceramics for DM, small stray capacitance for CM
+--
+
+- ### Keep the switch node copper small. A heat sink on it is an antenna
+--
+
+- ### Spikes on the output? Clip the probe tip to its own ground: what you still see is common-mode pickup
+
 
 ---
 # Useful Documents
@@ -214,8 +687,65 @@ class: center, middle
 - ### [Aluminum Electrolytic Capacitors](https://en.tdk.eu/download/530740/c7753b89cb5f4c7802e9d7ec5bf8678e/pdf-pulsegeneral.pdf)
 - ### [Capacitor Input Filter Calculation](http://www.electroschematics.com/7048/capacitor-input-filter-calculation/)
 - ### [Power Smoothing](http://www.skillbank.co.uk/psu/smoothing.htm)
+---
+
+# Summary
+
+1. ### C filter: smooth voltage, spiky grid current. L filter: the opposite
+--
+
+2. ### LC: 40 dB/decade above \\(f\_o\\), but trouble at \\(f\_o\\)
+--
+
+3. ### No input inductor? The cable is one: 1 µH per metre
+--
+
+4. ### Ceramics carry the ripple current, an electrolytic stores energy and damps
+--
+
+5. ### Check all of 20–48 V: supply current at 20 V, input capacitors at 24 V, output ripple at 48 V
 
 ---
+
+# Group Activity (45 min): 20 V to 48 V
+
+### Work together: one sheet and one phone per group
+
+### 1. Find the three problems of the starting board (15 min)
+
+| Problem | Question |
+| :-- | :-- |
+| Input capacitors | Can they carry the current at 24 V? |
+| Output | Is the ripple within 120 mV at 48 V? |
+| Cable | Does it resonate with the ceramic? |
+
+### 2. Fix the board (8 min)
+
+### 3. Group challenge (15 min), then your own project (7 min)
+
+---
+
+
+# Group Challenge: Cheapest Input Wins
+
+### Groups 1–6, each with its own board. On your phone:
+
+#### [keysan.me/presentations/interactive/filter_explorer.html?group=](https://keysan.me/presentations/interactive/filter_explorer.html?group=1)*group no.*
+
+--
+
+### Find the input capacitors, the resonant ceramic value and the output capacitor ESR
+
+--
+
+### Only **3 checks**: calculate first, agree as a group, then press
+
+--
+
+### Write on the board: % above the cheapest possible design
+
+---
+
 ## You can download this presentation from: [keysan.me/ee463](http://keysan.me/ee463)
 
 

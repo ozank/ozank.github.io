@@ -44,3 +44,5 @@ permalink: /animations/index.html
 * [Heat Sink Design](./presentations/interactive/heatsink_explorer.html)
 * [RC Snubber](./presentations/interactive/snubber_explorer.html)
 * [RCD Clamp](./presentations/interactive/rcd_clamp_explorer.html)
+* [Rectifier Filter](./presentations/interactive/rectifier_filter_explorer.html)
+* [Input Capacitor](./presentations/interactive/filter_explorer.html)
