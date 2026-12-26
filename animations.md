@@ -46,3 +46,4 @@ permalink: /animations/index.html
 * [RCD Clamp](./presentations/interactive/rcd_clamp_explorer.html)
 * [Rectifier Filter](./presentations/interactive/rectifier_filter_explorer.html)
 * [Input Capacitor](./presentations/interactive/filter_explorer.html)
+* [Gate Drive Design](https://mamirkhani823.github.io/EE561---Gate-Drive-Design/deck/index.html)
