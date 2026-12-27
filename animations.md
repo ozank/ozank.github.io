@@ -22,6 +22,7 @@ permalink: /animations/index.html
 * [DC Machine Commutator](./presentations/interactive/dc_commutator_explorer.html)
 * [DC Motor](./presentations/interactive/dc_motor_explorer.html)
 * [DC Motor Braking](./presentations/interactive/dc_braking_explorer.html)
+* [Buck Converter Basics](./presentations/interactive/buck_basics_explorer.html)
 
 ## EE-463 Power Electronics
 

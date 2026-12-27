@@ -22,7 +22,8 @@
 class: center, middle
 
 # EE-361
-# Introduction to Step-down(Buck) Converter
+# Introduction to 
+# Step-down(Buck) Converters
 
 ## Ozan Keysan
 
@@ -110,6 +111,25 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 ## Simplest Case
 
 <img src="./images/ee463/switch_mode_dc_dc2.png" alt="Drawing" style="width: 700px;"/>
+---
+
+# Duty Cycle
+--
+
+### \\(D = \dfrac{t\_{on}}{T\_s}\\), between 0 and 1
+--
+
+### \\(T\_s = t\_{on} + t\_{off}\\): switching period, \\(f\_s = 1/T\_s\\): switching frequency
+--
+
+### Average output = area / period
+--
+
+### \\(V\_o = \dfrac{V\_d \, t\_{on}}{T\_s} = D V\_d\\)
+--
+
+### Our converter: 100 V to 50 V, so \\(D = 0.5\\)
+
 
 ---
 # Let's make the output voltage smoother
@@ -119,15 +139,19 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 <img src="./images/ee463/step_down_low_pass.png" alt="Drawing" style="width: 700px;"/>
 
-### [Buck Converter Simulation](https://www.multisim.com/content/9zdN2fmAxbMcsVv46Ap9KX/buck-converter/)
----
-## Why do we have the diode for?
+### [Buck Converter Explorer](https://keysan.me/presentations/interactive/buck_basics_explorer.html)
 
-<img src="./images/ee463/step_down_low_pass.png" alt="Drawing" style="width: 600px;"/>
+---
+## Why do we need the diode?
+
+<img src="./images/ee463/step_down_low_pass.png" alt="Drawing" style="width: 500px;"/>
 
 --
 
-## Freewheeling Diode: Conducts when switch is off
+### Freewheeling Diode: Conducts when switch is off
+
+#### Without it, opening the switch forces \\(i\_L\\) to zero: \\(v\_L = L \dfrac{di\_L}{dt}\\)
+#### 250 µH, 10 A in 100 ns: 25 kV in theory. The switch breaks down first
 
 ---
 ## Operating Modes of Buck Converter
@@ -139,13 +163,18 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 <img src="./images/ee361/buck_on.png" alt="Drawing" style="width: 600px;"/>
 
+### \\(v\_L = V\_d - V\_o > 0\\): \\(i\_L\\) rises
+### The source feeds the load and stores energy in L. The diode is off
 ---
 ## Switch OFF
 
 <img src="./images/ee361/buck_off.png" alt="Drawing" style="width: 600px;"/>
 
+### \\(v\_L = -V\_o < 0\\): \\(i\_L\\) falls
+### L gives its energy to the load through the diode. The source supplies nothing
+
 ---
-## Operating Modes (in CCM)
+## Operating Modes
 
 <img src="./images/ee463/buck_converter_voltages.png" alt="Drawing" style="width: 600px;"/>
 
@@ -163,6 +192,21 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ## Voltage Output Characteristics
 
+#### Steady state: \\(i\_L\\) ends each period where it started, so \\(\int\_0^{T\_s} v\_L \, dt = 0\\)
+--
+
+### Switch ON: \\(v\_L = V\_d - V\_o\\) for \\(D T\_s\\)
+### Switch OFF: \\(v\_L = -V\_o\\) for \\((1-D) T\_s\\)
+--
+
+### \\((V\_d - V\_o) D T\_s = V\_o (1-D) T\_s\\)
+--
+
+## \\(V\_o = D V\_d\\)
+--
+
+#### Same average as the plain switch, but now it is smooth
+
 ---
 
 ## Step-Down (Buck) Converter:
@@ -176,8 +220,24 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 #\\(I_o = I_d/D\\)
 
 
-### Like a DC transformer with a turns ratio of \\(D:1\\) !
+### Like a DC transformer with a turns ratio of \\(1:D\\) !
+---
+## Try It: [Buck Converter Basics](https://keysan.me/presentations/interactive/buck_basics_explorer.html)
 
+<iframe src="./interactive/buck_basics_explorer.html?embed" width="790" height="530" style="border:0"></iframe>
+
+---
+# Summary
+
+- ### Resistors and linear transistors burn the voltage difference
+
+- ### A switch chops the voltage: the average is \\(D V\_d\\)
+
+- ### L and C smooth it, the diode keeps \\(i\_L\\) flowing
+
+- ### \\(V\_o = D V\_d\\), \\(I\_o = I\_d / D\\), \\(P\_{in} = P\_{out}\\) (ideal)
+
+### Next: can the same parts *increase* the voltage? (Boost)
 
 ---
 ## You can download this presentation from: [keysan.me/ee361](http://keysan.me/ee361)
