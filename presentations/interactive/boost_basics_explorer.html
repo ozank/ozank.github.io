@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boost Converter Basics</title>
+<link href="https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
+<style>
+  :root{--fg:#1f2937;--muted:#5b6472;--grid:#e5e7eb;--on:#c2410c;--off:#15803d;--v:#2563eb;--idle:#cbd5e1;--cap:#7c3aed}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:820px;margin:0 auto;padding:8px 14px 16px}
+  h1{font:400 32px/1.1 'Yanone Kaffeesatz',sans-serif;margin:4px 0 2px}
+  header p{margin:0 0 6px;color:var(--muted)}
+  svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+  svg text{font-family:inherit}
+  #ckt{max-width:540px;margin:0 auto}
+  #wf{touch-action:pan-y;cursor:ew-resize}
+  .row{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  .btns{display:flex;gap:6px}
+  button{font:inherit;font-weight:600;min-height:40px;padding:4px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--fg);cursor:pointer;touch-action:manipulation}
+  button:hover{background:#f3f4f6}
+  button.sel{color:#fff;background:var(--fg);border-color:var(--fg)}
+  #bOn.sel{background:var(--on);border-color:var(--on)} #bOff.sel{background:var(--off);border-color:var(--off)}
+  button:focus-visible,input:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+  .sl{flex:1 1 260px;display:flex;align-items:center;gap:12px;font-weight:700}
+  .sl label{white-space:nowrap;min-width:78px}
+  .sl input{flex:1;min-width:0;height:36px;accent-color:var(--v);touch-action:pan-y}
+  .out{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .out div{background:#f8fafc;border:1px solid var(--grid);border-radius:8px;padding:5px 10px;font-size:14px;color:var(--muted)}
+  .out b{display:block;font-size:20px;color:var(--fg);font-variant-numeric:tabular-nums}
+  #say{margin:6px 0 0;min-height:1.5em}
+  .quiz{margin-top:16px;border-top:1px solid var(--grid);padding-top:10px}
+  .quiz h2{font-size:16px;margin:0 0 4px} .quiz p{margin:0 0 8px}
+  #qa{display:none;border-left:3px solid var(--off);padding-left:10px}
+  #set{display:none;grid-template-columns:1fr 1fr;gap:2px 22px;margin-top:8px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}
+  body.open #set{display:grid}
+  #set label{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}
+  #set label span{flex:0 0 118px;font-variant-numeric:tabular-nums}
+  #set input{flex:1;min-width:0;height:32px;accent-color:var(--v);touch-action:pan-y}
+  #set .foot{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted)}
+  body.embed #set{margin-top:4px;padding:2px 10px;gap:0 18px} body.embed #set input{height:21px} body.embed #set label{font-size:14px}
+  body.embed.open .out,body.embed #set .hint{display:none}
+  body.embed #set .foot{display:contents} body.embed #reset{position:absolute;right:16px;top:8px}
+  body.embed .wrap{position:relative} body.embed:not(.open) #reset{display:none}
+  body.embed header,body.embed .quiz{display:none}
+  body.embed .wrap{padding:0 8px}
+  body.embed #ckt{max-width:450px}
+  body.embed .out{margin-top:4px} body.embed .out div{padding:2px 10px} body.embed .out b{font-size:18px}
+  body.embed #say{font-size:15px}
+  body.embed button{min-height:34px} body.embed .row{margin-top:2px}
+  @media(max-width:600px){#set{grid-template-columns:1fr}#set input{height:38px}#more{width:100%;min-height:44px}.btns{width:100%}.btns button{flex:1;padding:4px 6px;min-height:44px}#say{min-height:4.3em}.out div{padding:5px 8px;font-size:13px}.out b{font-size:18px}.out span{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Boost Converter Basics</h1><p id="intro"></p></header>
+  <svg id="ckt" viewBox="0 0 640 222" role="img" aria-label="Boost converter circuit with the current path highlighted"></svg>
+  <svg id="wf" role="img" aria-label="Inductor voltage and inductor current over two switching periods"><g id="st"></g><g id="cu"></g></svg>
+  <div class="row">
+    <div class="btns"><button id="play">Pause</button><button id="bOn">Switch ON</button><button id="bOff">Switch OFF</button></div>
+    <div class="sl"><label for="D">D = <span id="Dv"></span></label><input id="D" type="range" min="0.1" max="0.75" step="0.05"></div>
+    <button id="more" aria-expanded="false" aria-controls="set">Settings ▾</button>
+  </div>
+  <div id="set">
+    <label><span id="tV"></span><input id="sV" type="range" min="20" max="100" step="5" aria-label="Input voltage"></label>
+    <label><span id="tL"></span><input id="sL" type="range" min="100" max="500" step="20" aria-label="Inductance"></label>
+    <label><span id="tF"></span><input id="sF" type="range" min="25" max="100" step="5" aria-label="Switching frequency"></label>
+    <label><span id="tI"></span><input id="sI" type="range" min="2" max="10" step="0.5" aria-label="Load current"></label>
+    <div class="foot"><button id="reset">Reset</button><span class="hint">Which of these change V<sub>o</sub>? Which only change the ripple?</span></div>
+  </div>
+  <div class="out" id="out"></div>
+  <p id="say"></p>
+  <div class="quiz"><h2>Check yourself <span id="qn"></span></h2><p id="qq"></p><p id="qa"></p>
+    <div class="btns"><button id="qs">Show answer</button><button id="qx">Next question</button></div></div>
+</div>
+<script>
+(() => {
+  // Ideal boost, constant Vo, constant load current. If iL reaches zero (DCM), the diode turns off after D2 and Vo rises above Vd/(1-D).
+  const DEF = {V: 50, L: 100, F: 50, I: 5}, SEC = 3;         // V, uH, kHz, A. SEC: seconds on screen per switching period
+  let VD = 50, IO = 5, LF = 5, D2 = 0.5, dcm = false, Vmax = 200, Imax = 24;   // LF = L * fs
+  const solve = d => {
+    const di = VD * d / LF, id = IO / (1 - d);
+    if (id - di / 2 >= -1e-9) return {vo: VD / (1 - d), lo: Math.max(0, id - di / 2), hi: id + di / 2, d2: 1 - d, dcm: false};
+    const vo = VD + VD * VD * d * d / (2 * LF * IO);
+    return {vo, lo: 0, hi: di, d2: VD * d / (vo - VD), dcm: true};
+  };
+  const nice = x => { const p = 10 ** Math.floor(Math.log10(x)), m = x / p; return (m >= 5 ? 5 : m >= 2 ? 2 : 1) * p; };
+  const num = x => +x.toPrecision(3);
+  const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+  if (q.has('embed')) document.body.classList.add('embed');
+  const Din = $('D'); Din.value = q.get('D') || 0.5;
+  let D, Vo, Id, lo, hi, tau = 0.2, dash = 0, last = null, G = {}, shown = '';
+  let playing = q.get('play') !== '0' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sub = (a, b) => `${a}<tspan dy="4" font-size="75%">${b}</tspan><tspan dy="-4">&#8203;</tspan>`;
+  const T = (x, y, s, c = 'var(--fg)', a = 'start', fs = 16, w = 600) => `<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}" font-size="${fs}" font-weight="${w}">${s}</text>`;
+  const Ln = (x1, y1, x2, y2, c = 'var(--fg)', w = 2, d = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${d}"/>`;
+  const isOn = t => (t % 1) < D;
+  const iL = t => { const p = t % 1; return p < D ? lo + (hi - lo) * p / D : p < D + D2 ? hi - (hi - lo) * (p - D) / D2 : 0; };
+  const idle = t => dcm && (t % 1) >= D + D2;                // both switch and diode off
+
+  function circuit() {
+    const on = isOn(tau), z = idle(tau), c = on ? 'var(--on)' : z ? 'var(--fg)' : 'var(--off)', W = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/>`;
+    // ON: two separate loops (source-L-switch and C-load). OFF: one loop to the load, extra current charges C.
+    const cap = ['M440,195 V45 H550 V195 Z', 'var(--cap)'];
+    const paths = z ? [cap] : on ? [['M70,195 V45 H270 V195 Z', c], cap] : [['M70,195 V45 H550 V195 Z', c], [iL(tau) >= IO ? 'M440,45 V195' : 'M440,195 V45', c]];
+    let g = `<path d="M70,195 V45 H550 V195 Z M270,45 V195 M440,45 V195" fill="none" stroke="var(--idle)" stroke-width="3"/>`;
+    for (const [d, k] of paths) g += `<path d="${d}" fill="none" stroke="${k}" stroke-width="3"/><path class="dots" d="${d}" fill="none" stroke="${k}" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 24"/>`;
+    g += `<circle cx="70" cy="120" r="23" fill="#fff" stroke="var(--fg)" stroke-width="2.4"/>` + T(70, 116, '+', undefined, 'middle', 18) + T(70, 135, '−', undefined, 'middle', 18) + T(39, 116, sub('V', 'd'), undefined, 'end', 19) + T(39, 137, VD + ' V', 'var(--muted)', 'end', 13);
+    g += W(123, 30, 94, 22) + `<path d="M125,45 a11.25,12 0 0 1 22.5,0 a11.25,12 0 0 1 22.5,0 a11.25,12 0 0 1 22.5,0 a11.25,12 0 0 1 22.5,0" fill="none" stroke="${c}" stroke-width="3.2"/>` + T(170, 24, sub('i', 'L') + ' →', c, 'middle', 18);
+    g += T(122, 70, '+', 'var(--v)', 'middle', 17) + T(218, 70, '−', 'var(--v)', 'middle', 17) + T(170, 74, sub('v', 'L'), 'var(--v)', 'middle', 19) + T(170, 95, on ? `+${VD} V` : z ? '0 V' : '−' + (Vo - VD).toFixed(0) + ' V', 'var(--v)', 'middle', 16, 700);
+    g += W(252, 88, 46, 66) + Ln(270, 150, on ? 270 : 296, on ? 92 : 98, on ? c : 'var(--fg)', 4) + `<circle cx="270" cy="150" r="4.5"/><circle cx="270" cy="92" r="4.5"/>` + T(on ? 284 : 304, 127, on ? 'ON' : 'OFF', on ? c : 'var(--muted)', 'start', 17, 700);
+    g += W(337, 28, 36, 34) + `<path d="M340,29 V61 L368,45 Z" fill="${on || z ? '#fff' : c}" stroke="${on ? 'var(--fg)' : c}" stroke-width="2.4"/>` + Ln(369, 28, 369, 62, on ? 'var(--fg)' : c, 3) + T(354, 84, on || z ? 'blocks' : 'conducts', on || z ? 'var(--muted)' : c, 'middle', 14);
+    g += W(420, 113, 40, 14) + Ln(421, 113, 459, 113, undefined, 3) + Ln(421, 127, 459, 127, undefined, 3) + T(414, 126, 'C', undefined, 'end', 18);
+    g += W(536, 86, 28, 68) + `<rect x="533" y="88" width="34" height="64" fill="#fff" stroke="var(--fg)" stroke-width="2.4"/>` + T(526, 116, 'Load', undefined, 'end', 16) + T(526, 135, IO + ' A', 'var(--muted)', 'end', 14) + T(578, 116, sub('V', 'o'), undefined, 'start', 19) + T(578, 138, Vo.toFixed(0) + ' V', 'var(--v)', 'start', 17, 700) + T(578, 84, '+', undefined, 'start', 17) + T(578, 172, '−', undefined, 'start', 17);
+    $('ckt').innerHTML = g;
+  }
+
+  function plots() {
+    const nar = $('wf').clientWidth < 600, W = nar ? 440 : 800, x0 = nar ? 46 : 54, x1 = W - 6, h = nar ? 100 : 92, h2 = nar ? 86 : 74;
+    const a0 = 26, a1 = a0 + h, b0 = a1 + 30, b1 = b0 + h2, H = b1 + 24;
+    $('wf').setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const X = t => x0 + t / 2 * (x1 - x0), top = 1.2 * VD, Yv = v => a0 + (top - v) / (top + 1.067 * (Vmax - VD)) * h, Yi = i => b1 - i / (1.05 * Imax) * h2;
+    G = {x0, x1, a0, b1, X, Yv, Yi};
+    const vf = VD - Vo;
+    let g = '';
+    const vs = nice((Vmax - VD) / 1.45), is = nice(Imax / 2), room = Yv(0) - Yv(VD) > 14;
+    const tick = (y, t, c = 'var(--grid)') => Ln(x0, y, x1, y, c, 1) + (t === '' ? '' : T(x0 - 7, y + 5, t, 'var(--muted)', 'end', 13, 400));
+    g += tick(Yv(VD), room ? VD : '') + tick(Yv(0), 0, '#94a3b8');
+    for (let v = vs; v <= 1.03 * (Vmax - VD); v += vs) g += tick(Yv(-v), Yv(-v) - Yv(0) > 14 ? '−' + num(v) : '');
+    for (let i = 0; i <= 1.02 * Imax; i += is) g += tick(Yi(i), num(i));
+    g += T(x0, a0 - 9, sub('v', 'L') + ' (V)', 'var(--v)', 'start', 15) + T(x1, a0 - 9, `equal areas: <tspan fill="var(--on)">${VD} × ${D.toFixed(2)}</tspan> = <tspan fill="var(--off)">${+(-vf).toPrecision(3)} × ${D2.toFixed(2)}</tspan>`, undefined, 'end', 15);
+    g += T(x0, b0 - 9, sub('i', 'L') + ' (A)', undefined, 'start', 15) + T(x1, b0 - 9, (document.body.classList.contains('open') ? `ripple = ${num(hi - lo)} A, ` : '') + `average = ${sub('I', 'd')} = ${+Id.toFixed(1)} A`, undefined, 'end', 15);
+    let p = '';
+    for (const k of [0, 1]) {
+      g += `<rect x="${X(k)}" y="${Yv(VD)}" width="${X(k + D) - X(k)}" height="${Yv(0) - Yv(VD)}" fill="#fed7aa"/><rect x="${X(k + D)}" y="${Yv(0)}" width="${X(k + D + D2) - X(k + D)}" height="${Yv(vf) - Yv(0)}" fill="#bbf7d0"/>`;
+      g += `<rect x="${X(k)}" y="${b0}" width="${X(k + D) - X(k)}" height="${h2}" fill="#fff3e8"/>`;
+      p += `${k ? 'L' : 'M'}${X(k)},${Yv(VD)} H${X(k + D)} V${Yv(vf)} H${X(k + D + D2)} ${dcm ? `V${Yv(0)} H${X(k + 1)} ` : ''}`;
+      g += Ln(X(k), Yi(lo), X(k + D), Yi(hi), 'var(--on)', 3) + Ln(X(k + D), Yi(hi), X(k + D + D2), Yi(lo), 'var(--off)', 3) + (dcm ? Ln(X(k + D + D2), Yi(0), X(k + 1), Yi(0), 'var(--fg)', 3) : '');
+      g += T((X(k) + X(k + D)) / 2, b1 + 18, 'ON', 'var(--on)', 'middle', 13, 700) + T((X(k + D) + X(k + 1)) / 2, b1 + 18, 'OFF', 'var(--off)', 'middle', 13, 700);
+    }
+    g += `<path d="${p}" fill="none" stroke="var(--v)" stroke-width="3" stroke-linejoin="round"/>` + Ln(x0, Yi(Id), x1, Yi(Id), 'var(--fg)', 2, '2 7');
+    $('st').innerHTML = g;
+  }
+
+  function live() {                                              // cheap per-frame part
+    const on = isOn(tau), x = G.X(tau);
+    const z = idle(tau), key = [on, z, iL(tau) >= IO, D, VD, LF, IO].join(); if (key !== shown) { shown = key; circuit(); words(on, z); }
+    for (const d of document.querySelectorAll('.dots')) d.setAttribute('stroke-dashoffset', (-dash).toFixed(1));
+    $('cu').innerHTML = Ln(x, G.a0, x, G.b1, 'var(--fg)', 1.5) + `<circle cx="${x}" cy="${G.Yv(on ? VD : z ? 0 : VD - Vo)}" r="5.5" fill="var(--v)"/><circle cx="${x}" cy="${G.Yi(iL(tau))}" r="5.5" fill="${on ? 'var(--on)' : z ? 'var(--fg)' : 'var(--off)'}"/>`;
+    $('bOn').classList.toggle('sel', on); $('bOff').classList.toggle('sel', !on);
+  }
+  function words(on, z) {
+    $('say').innerHTML = on
+      ? '<b style="color:var(--on)">Switch ON:</b> the source stores energy in the inductor, i<sub>L</sub> rises. <span style="color:var(--cap)">The capacitor feeds the load.</span>'
+      : z ? '<b>Switch OFF, i<sub>L</sub> = 0:</b> the inductor is empty and the diode blocks. <span style="color:var(--cap)">The capacitor feeds the load.</span>'
+      : `<b style="color:var(--off)">Switch OFF:</b> the inductor adds its voltage to the source: ${VD} V + ${(Vo - VD).toFixed(0)} V = <b>${Vo.toFixed(0)} V</b>. i<sub>L</sub> falls.`;
+  }
+  function compute() {
+    D = +Din.value; VD = +$('sV').value; IO = +$('sI').value; LF = $('sL').value * $('sF').value / 1000;
+    const r = solve(D), m = solve(0.75);                      // axes follow the settings, not D, so the effect of D stays visible
+    Vo = r.vo; lo = r.lo; hi = r.hi; D2 = r.d2; dcm = r.dcm; Id = Vo * IO / VD; Vmax = m.vo; Imax = m.hi;
+    $('tV').innerHTML = `V<sub>d</sub> = ${VD} V`; $('tL').innerHTML = `L = ${$('sL').value} µH`; $('tF').innerHTML = `f<sub>sw</sub> = ${$('sF').value} kHz`; $('tI').innerHTML = `I<sub>o</sub> = ${IO} A`;
+    $('intro').textContent = `${VD} V input, the load always takes ${IO} A. Change the duty cycle D and watch the output.`;
+    $('Dv').textContent = D.toFixed(2);
+    $('out').innerHTML = `<div><span>Output </span>V<sub>o</sub> ${dcm ? '&gt;' : '='} V<sub>d</sub>/(1−D)<b>${Vo.toFixed(0)} V</b></div><div><span>Input </span>I<sub>d</sub> ${dcm ? '&gt;' : '='} I<sub>o</sub>/(1−D)<b>${+Id.toFixed(1)} A</b></div><div><span>Power </span>P<sub>in</sub> = P<sub>out</sub><b>${(VD * Id).toFixed(0)} W</b></div>`;
+    plots(); live();
+  }
+  const setPlay = p => { playing = p; last = null; $('play').textContent = p ? 'Pause' : 'Play'; };
+  const go = on => { setPlay(false); tau = on ? D / 2 : D + D2 / 2; live(); };
+  Din.addEventListener('input', () => { const on = isOn(tau); compute(); if (!playing) go(on); });
+  const reset = () => { for (const k in DEF) $('s' + k).value = DEF[k]; };
+  for (const k in DEF) $('s' + k).addEventListener('input', () => { const on = isOn(tau); compute(); if (!playing) go(on); });
+  $('reset').onclick = () => { const on = isOn(tau); reset(); compute(); if (!playing) go(on); };
+  $('more').onclick = () => { const o = document.body.classList.toggle('open'); $('more').textContent = o ? 'Settings ▴' : 'Settings ▾'; $('more').setAttribute('aria-expanded', o); plots(); live(); };
+  $('play').onclick = () => setPlay(!playing); $('bOn').onclick = () => go(true); $('bOff').onclick = () => go(false);
+  const drag = e => { const b = $('wf').getBoundingClientRect(), W = $('wf').viewBox.baseVal.width; setPlay(false); tau = Math.max(0, Math.min(1.999, ((e.clientX - b.left) / b.width * W - G.x0) / (G.x1 - G.x0) * 2)); live(); };
+  $('wf').addEventListener('pointerdown', e => { $('wf').setPointerCapture(e.pointerId); drag(e); });
+  $('wf').addEventListener('pointermove', e => { if (e.buttons) drag(e); });
+  addEventListener('resize', () => { plots(); live(); });
+
+  const Q = [
+    ['You need 125 V from the 50 V source. What is D, and what is the average input current?', '1 − D = 50/125 = 0.4, so D = 0.6. The input gives 5 / 0.4 = 12.5 A. Power: 50 × 12.5 = 125 × 5 = 625 W.', 0.6, false],
+    ['The switch is ON. Where does the load current come from?', 'From the capacitor. The diode blocks, so the source and the inductor are cut off from the load.', 0.5, true],
+    ['Can this converter give 30 V?', 'No. As D goes to 0, V<sub>o</sub> goes to V<sub>d</sub> = 50 V. A boost can only step up; for 30 V you need a buck.', 0.1, false]];
+  let k = 0;
+  const ask = () => { $('qn').textContent = `(${k + 1}/${Q.length})`; $('qq').innerHTML = Q[k][0]; $('qa').style.display = 'none'; };
+  $('qs').onclick = () => { $('qa').innerHTML = Q[k][1]; $('qa').style.display = 'block'; reset(); Din.value = Q[k][2]; compute(); go(Q[k][3]); };
+  $('qx').onclick = () => { k = (k + 1) % Q.length; ask(); };
+
+  function tick(t) {
+    if (playing) { const dt = last == null ? 0 : Math.min(0.05, (t - last) / 1000); last = t; tau = (tau + dt / SEC) % 2; dash = (dash + dt * (15 + 5 * iL(tau))) % 24; live(); }
+    requestAnimationFrame(tick);
+  }
+  reset(); compute(); setPlay(playing); ask(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

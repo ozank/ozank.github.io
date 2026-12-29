@@ -23,7 +23,7 @@ class: center, middle
 
 # EE-361
 
-# (Step-Up) Boost Converters
+# Step-Up (Boost) Converters
 
 ## Ozan Keysan
 
@@ -37,45 +37,46 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 --
 
 <img src="./images/ee463/boost_converter.png" alt="Drawing" style="width: 700px;"/>
+
+### Same components with buck, but with a different order
 ---
 
 # Step-Up (Boost) Converter
 
-## Operating Modes: Switch ON (Diode OFF)
+### Operating Modes: Switch ON (Diode OFF)
 --
 
-<img src="./images/ee361/boost_on.png" alt="Drawing" style="width: 800px;"/>
+<img src="./images/ee361/boost_on.png" alt="Drawing" style="width: 550px;"/>
+
+### \\(v\_L = V\_d > 0\\): \\(i\_L\\) rises
+### The source stores energy in L. The diode is off, so the capacitor alone feeds the load
+
 ---
 
 # Step-Up (Boost) Converter
 
-## Operating Modes: Switch OFF (Diode ON)
+### Operating Modes: Switch OFF (Diode ON)
 
 
-<img src="./images/ee361/boost_off.png" alt="Drawing" style="width: 800px;"/>-
+<img src="./images/ee361/boost_off.png" alt="Drawing" style="width: 500px;"/>-
 
+
+### L keeps \\(i\_L\\) flowing, now through the diode: source and L in series feed the load
+### \\(v\_L = V\_d - V\_o\\). \\(i\_L\\) must fall, so \\(V\_o > V\_d\\)
 
 ---
 ### Mechanical Analogy: Ram Pump
 
-<img src="./images/ee361/ram_pump.png" alt="Drawing" style="width: 500px;"/>-
+<img src="./images/ee361/ram_pump.png" alt="Drawing" style="width: 360px;"/>-
 
+#### Moving water = \\(i\_L\\), waste valve = switch, check valve = diode, air chamber = capacitor
 
 ### [How the ram pump works?](https://www.youtube.com/watch?v=i31hGJ93OTg), [How to make a ram pump](https://www.youtube.com/watch?v=0S2u_tdZkHs)
 
 ### [Largest ram pump](https://www.youtube.com/watch?v=pORYUjKoSuA)
 
 ### [Su Koçu nasıl yapılır?](https://www.youtube.com/watch?v=SJz14z51BkE), [Su koçu](https://www.youtube.com/watch?v=mFftIcH84Cg)
----
 
-## USB Killer
-
-
-<img src="./images/ee361/usb_killer.jpeg" alt="Drawing" style="width: 700px;"/>-
-
-### [USB Killer](https://usbkill.com/), [USB Killer Tests](https://www.youtube.com/watch?v=zXMEeIRAa_g)
-
-### [USB Killer Explained](https://coloured-cable-ties-6.blogspot.com/2019/03/usb-killers-explained.html?m=0), [Protection against USB Killer](https://www.bourns.com/docs/technical-documents/technical-library/circuit-protection/publications/how-to-protect-mobile-devices-from-usb-kill-threats-white-paper.pdf?sfvrsn=89227ff6_12)
 
 ---
 # Step-Up (Boost) Converter
@@ -97,16 +98,42 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ---
 
-# Step-Up (Boost) Converter
+# Output Voltage
 --
 
-## \\(V\_d t\_{on} + (V\_d-V\_o)t\_{off}=0\\)
+#### Steady state: \\(i\_L\\) ends each period where it started, so \\(\int\_0^{T\_s} v\_L \, dt = 0\\)
 --
 
-## \\( \dfrac{V\_o}{V\_d} = \dfrac{T\_s}{t\_{off}} = \dfrac{1}{1-D} \\)
+### \\(V\_d \, D T\_s + (V\_d - V\_o)(1-D) T\_s = 0\\)
 --
 
-## \\( \dfrac{I\_o}{I\_d} = (1-D) \\)
+## \\(V\_o = \dfrac{V\_d}{1-D}\\)
+--
+
+### Neglecting losses: \\(V\_d I\_d = V\_o I\_o\\), so \\(I\_o = (1-D) I\_d\\)
+--
+
+### Like a DC transformer with a turns ratio of \\((1-D):1\\) !
+---
+
+## Try It: [Boost Converter Basics](https://keysan.me/presentations/interactive/boost_basics_explorer.html)
+
+<iframe src="./interactive/boost_basics_explorer.html?embed" width="790" height="530" style="border:0"></iframe>
+---
+
+# Example: Toyota Prius
+
+### Battery: about 200 V. Motor drive: up to 650 V
+--
+
+### What is the duty cycle at 650 V?
+--
+
+### \\(1 - D = 200/650 = 0.31\\), so \\(D = 0.69\\)
+--
+
+### Higher voltage: less current for the same motor power, so thinner wires and less loss
+
 
 ---
 
@@ -115,26 +142,55 @@ Office: C-113 <span class="meta">&#8226;</span> Tel: 210 7586
 
 ### What is Vo as D goes to 1?
 
-#### \\( \dfrac{V\_o}{V\_d} = \dfrac{T\_s}{t\_{off}} = \dfrac{1}{1-D} \\)
+### \\( \dfrac{V\_o}{V\_d} = \dfrac{T\_s}{t\_{off}} = \dfrac{1}{1-D} \\)
 --
 
-<img src="./images/ee463/boost_ideal.png" alt="Drawing" style="width: 350px;"/>
+<img src="./images/ee463/boost_ideal.png" alt="Drawing" style="width: 320px;"/>
+
+---
+
+## USB Killer
+
+<img src="./images/ee361/usb_killer.jpeg" alt="Drawing" style="width: 700px;"/>
+
+- ### [USB Killer](https://usbkill.com/), [USB Killer Tests](https://www.youtube.com/watch?v=zXMEeIRAa_g)
+
+- ### [USB Killer Explained](https://coloured-cable-ties-6.blogspot.com/2019/03/usb-killers-explained.html?m=0), [Protection against USB Killer](https://bourns.com/resources/technical-library/library-documents/circuit-protection-technical-library/protect-mobile-devices-from-usb-kill-threats)
+---
+
+## USB Killer
+
+<img src="./images/ee361/usb_killer.jpeg" alt="Drawing" style="width: 300px;"/>
+
+### Charges capacitors to about 200 V from 5 V USB, then discharges them into the data lines! 
+
+### What D would a boost need for 5 V to 200 V?
+--
+
+## \\(D = 1 - 5/200 = 0.975\\)
+--
+
+### not so efficient with a simple boost, it uses an *inverting* DC/DC converter (more in EE463)
 
 ---
 ## Summary
 
-- ## Buck Converters can be used to step-down DC voltage
 
-- ## Boost Converters can be used to step-up DC voltage.
+## Buck converters step down voltage
 
+## Boost converters step up voltage
 
+| | Buck | Boost |
+| :-- | :-: | :-: |
+| Output voltage | \\(V\_o = D V\_d\\) | \\(V\_o = V\_d / (1-D)\\) |
+| Output current | \\(I\_o = I\_d / D\\) | \\(I\_o = (1-D) I\_d\\) |
+| Inductor is at the | output | input |
+
+### Both: the average of \\(v\_L\\) is zero, \\(P\_{in} = P\_{out}\\) (ideal)
 
 ---
 
-## EE463 & EE464
-
-<img src="http://legendsrevealed.com/entertainment/wp-content/uploads/2015/10/future-continued.jpg" alt="Drawing" style="width: 350px;"/>
-
+## Next: EE463 & EE462
 
 - ## AC/DC Converters (Rectifiers)
 - ## DC/DC Converters
